@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no, email=no, address=no" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0b1815" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#091412" />
+  <meta name="color-scheme" content="dark" />
+  <title>冬夜来信 · 平安夜的秘密</title>
+  <link rel="stylesheet" href="./assets/style.css?v=3" />
+</head>
+<body>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+  <div class="ambient-vignette" aria-hidden="true"></div>
+
+  <button type="button" id="soundToggle" class="sound-toggle" aria-label="静音" title="静音">
+    <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+  </button>
+
+  <main class="shell-main">
+    <!-- Stage 1: Vintage Velvet & Gold Wax-Seal Invitation -->
+    <section id="stageCover" class="stage-panel active" aria-label="平安夜邀请函">
+      <article id="invitationCard" class="invitation-card">
+        <div class="filigree-corners" aria-hidden="true">
+          <span class="fc-tl"></span>
+          <span class="fc-tr"></span>
+          <span class="fc-bl"></span>
+          <span class="fc-br"></span>
+        </div>
+
+        <p id="coverEyebrow" class="cover-eyebrow">CHRISTMAS EVE · PRIVATE INVITATION</p>
+        <h1 id="coverTitle" class="cover-title">冬夜来信</h1>
+        <div class="cover-rule" aria-hidden="true">✦</div>
+        <p id="coverSubtitle" class="cover-subtitle"></p>
+
+        <div class="wax-seal-wrap">
+          <button type="button" id="waxSealBtn" class="wax-seal-btn" aria-label="轻点蜡封启封来信">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2l2.2 6.4 6.6 2.2-6.6 2.2-2.2 6.4-2.2-6.4-6.6-2.2 6.6-2.2L12 2.2z" />
+              <circle cx="12" cy="10.8" r="1.2" fill="#5c1620" />
+            </svg>
+          </button>
+          <span id="waxSealHint" class="wax-seal-hint">轻点蜡封 · 启封来信</span>
+        </div>
+
+        <p id="coverFooter" class="cover-footer"></p>
+      </article>
+    </section>
+
+    <!-- Stage 2: Personal Memory Quiz Card -->
+    <section id="stageQuiz" class="stage-panel" aria-label="平安夜默契考验" aria-hidden="true">
+      <article class="quiz-card">
+        <header class="quiz-header">
+          <div class="quiz-meta-row">
+            <div class="quiz-eyebrow-group">
+              <span id="quizEyebrow" class="quiz-eyebrow">平安夜默契考验</span>
+              <span id="attemptBadge" class="attempt-badge" hidden>第 2 次挑战</span>
+            </div>
+            <span id="quizCounter" class="quiz-counter">第 1 / 4 题</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </header>
+
+        <div class="quiz-body">
+          <div id="questionStage" class="question-stage">
+            <span id="questionTypeChip" class="question-type-chip">✦ 单选题</span>
+            <h2 id="questionPrompt" class="question-prompt"></h2>
+            <p id="questionNote" class="question-note"></p>
+            <div id="answerContainer"></div>
+
+            <div id="hintSection" class="hint-section" hidden>
+              <button type="button" id="hintToggleBtn" class="hint-toggle-btn" aria-expanded="false">
+                ✦ 悄悄看提示
+              </button>
+              <div id="hintBox" class="hint-box" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="quiz-footer">
+          <button type="button" id="prevBtn" class="btn btn-ghost">上一题</button>
+          <button type="button" id="nextBtn" class="btn btn-primary" disabled>下一题</button>
+        </footer>
+      </article>
+    </section>
+
+    <!-- Stage 3: Unified Verdict Ceremony -->
+    <section id="stageVerdict" class="stage-panel" aria-label="核验结果" aria-hidden="true">
+      <article id="verdictCard" class="verdict-card">
+        <div id="verdictCrest" class="verdict-crest" aria-hidden="true">✦</div>
+        <span id="verdictBadge" class="verdict-badge">核验结果</span>
+        <p id="verdictScore" class="verdict-score"></p>
+        <h2 id="verdictTitle" class="verdict-title"></h2>
+        <p id="verdictMessage" class="verdict-message"></p>
+        <div id="verdictPasscodeBox" class="passcode-card" hidden>
+          <span id="verdictPasscodeLabel" class="passcode-label">茶几圣诞兑换盒 · 通关暗号</span>
+          <div class="passcode-row">
+            <code id="verdictPasscodeValue" class="passcode-code">SNOW2026</code>
+            <button type="button" id="copyPasscodeBtn" class="passcode-copy-btn">复制暗号</button>
+          </div>
+          <p id="verdictPasscodeTip" class="passcode-tip"></p>
+        </div>
+        <button type="button" id="verdictActionBtn" class="btn btn-primary verdict-action"></button>
+      </article>
+    </section>
+  </main>
+
+  <!-- Stage 4: Fullscreen Isolated 3D Scene Stage -->
+  <div id="sceneStage" class="scene-stage" aria-label="圣诞 3D 场景"></div>
+
+  <!-- Velvet Transition Curtain -->
+  <div id="sceneCurtain" class="scene-curtain" role="status" aria-live="polite">
+    <div class="curtain-inner">
+      <svg class="curtain-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l2.1 6.6L21 11l-6.9 2.4L12 20l-2.1-6.6L3 11l6.9-2.4L12 2z" />
+      </svg>
+      <p id="curtainText" class="curtain-text">正在开启圣诞夜……</p>
+    </div>
+  </div>
+
+  <script src="./quiz-config.js?v=3"></script>
+  <script src="./assets/app.js?v=3"></script>
+</body>
+</html>
