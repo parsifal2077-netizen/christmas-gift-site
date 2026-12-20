@@ -219,7 +219,9 @@
     verdictActionBtn: document.getElementById("verdictActionBtn"),
     sceneStage: document.getElementById("sceneStage"),
     sceneCurtain: document.getElementById("sceneCurtain"),
-    curtainText: document.getElementById("curtainText")
+    curtainText: document.getElementById("curtainText"),
+    curtainSubtext: document.getElementById("curtainSubtext"),
+    curtainRetryBtn: document.getElementById("curtainRetryBtn")
   };
 
   // ==========================================================================
@@ -630,10 +632,56 @@
     return `${base}?${params.toString()}`;
   }
 
+  // ==========================================================================
+  // Silent Background Preload While Answering Quiz (Warms Browser Cache)
+  // ==========================================================================
+  let scenesPreloaded = false;
+  function preloadScenesInBackground() {
+    if (scenesPreloaded || typeof window.fetch !== "function") return;
+    scenesPreloaded = true;
+    const scenes = CFG.scenes || {};
+    const urls = [
+      scenes.parlour || "./scenes/christmas-parlour/index.html",
+      "./scenes/mochi-tree/vendor/three.min.js",
+      scenes.mochi || "./scenes/mochi-tree/index.html"
+    ];
+    // Stagger sequentially so we never choke low-bandwidth mobile links
+    urls.reduce(
+      (chain, url) =>
+        chain.then(() =>
+          fetch(url, { credentials: "same-origin" })
+            .then((r) => (r.ok ? r.text() : null))
+            .catch(() => null)
+        ),
+      Promise.resolve()
+    );
+  }
+
+  let slowHintTimer = null;
+  let retryOfferTimer = null;
+  function clearCurtainTimers() {
+    if (slowHintTimer) {
+      clearTimeout(slowHintTimer);
+      slowHintTimer = null;
+    }
+    if (retryOfferTimer) {
+      clearTimeout(retryOfferTimer);
+      retryOfferTimer = null;
+    }
+    if (el.curtainSubtext) {
+      el.curtainSubtext.hidden = true;
+      el.curtainSubtext.textContent = "";
+    }
+    if (el.curtainRetryBtn) {
+      el.curtainRetryBtn.hidden = true;
+    }
+  }
+
   function launchTargetScene() {
     if (state.isTransitioning) return;
     state.isTransitioning = true;
     Sound.click();
+    clearCurtainTimers();
 
     const passed = state.lastPassed;
     const branchCfg = passed ? (CFG.verdict && CFG.verdict.pass) : (CFG.verdict && CFG.verdict.fail);
@@ -651,10 +699,12 @@
 
     let revealed = false;
     const revealScene = () => {
-      if (revealed) return;
+      if (revealed || !iframe.isConnected) return;
       revealed = true;
+      clearCurtainTimers();
       SnowStage.stop();
       document.body.classList.add("scene-active");
+      iframe.classList.add("loaded");
       el.sceneStage.classList.add("mounted");
       state.stage = "scene";
       setTimeout(() => {
@@ -667,12 +717,26 @@
       ViewportBridge.pushSafeInsetsToFrame(iframe);
       setTimeout(() => ViewportBridge.pushSafeInsetsToFrame(iframe), 180);
       // Short settle so WebGL canvas paints its first frame beneath the curtain
-      setTimeout(revealScene, 280);
-    });
+      setTimeout(revealScene, 320);
+    }, { once: true });
 
-    // Safety fallback in case load takes unexpectedly long
-    const fallbackTimer = setTimeout(revealScene, 4200);
-    iframe.addEventListener("load", () => clearTimeout(fallbackTimer), { once: true });
+    // Never drop the curtain onto an unloaded white iframe; show patient feedback & retry option instead
+    slowHintTimer = setTimeout(() => {
+      if (revealed || !iframe.isConnected || !el.curtainSubtext) return;
+      el.curtainSubtext.textContent = "3D 场景文件较大，首次打开需要多等几秒钟……";
+      el.curtainSubtext.hidden = false;
+    }, 5500);
+
+    retryOfferTimer = setTimeout(() => {
+      if (revealed || !iframe.isConnected) return;
+      if (el.curtainSubtext) {
+        el.curtainSubtext.textContent = "当前网络拉取比较慢，可以继续稍等，或点下面重新加载。";
+        el.curtainSubtext.hidden = false;
+      }
+      if (el.curtainRetryBtn) {
+        el.curtainRetryBtn.hidden = false;
+      }
+    }, 20000);
 
     iframe.src = buildTargetSceneUrl(passed);
     el.sceneStage.appendChild(iframe);
@@ -681,6 +745,7 @@
   function returnToQuizRetry() {
     if (state.isTransitioning) return;
     state.isTransitioning = true;
+    clearCurtainTimers();
 
     el.curtainText.textContent = "正在返回第一题……";
     el.sceneCurtain.classList.add("visible");
@@ -738,6 +803,7 @@
       el.waxSealBtn.classList.remove("cracking");
       el.invitationCard.classList.remove("unsealing");
       state.isTransitioning = false;
+      preloadScenesInBackground();
     }, 300);
   });
 
@@ -762,6 +828,13 @@
   });
 
   el.verdictActionBtn.addEventListener("click", launchTargetScene);
+
+  if (el.curtainRetryBtn) {
+    el.curtainRetryBtn.addEventListener("click", () => {
+      state.isTransitioning = false;
+      launchTargetScene();
+    });
+  }
 
   if (el.copyPasscodeBtn) {
     el.copyPasscodeBtn.addEventListener("click", async () => {

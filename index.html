@@ -11,7 +11,8 @@
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#091412" />
   <meta name="color-scheme" content="dark" />
   <title>冬夜来信 · 平安夜的秘密</title>
-  <link rel="stylesheet" href="./assets/style.css?v=3" />
+  <style>html,body{background:#091412;margin:0;}</style>
+  <link rel="stylesheet" href="./assets/style.css?v=4" />
 </head>
 <body>
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
@@ -130,10 +131,12 @@
         <path d="M12 2l2.1 6.6L21 11l-6.9 2.4L12 20l-2.1-6.6L3 11l6.9-2.4L12 2z" />
       </svg>
       <p id="curtainText" class="curtain-text">正在开启圣诞夜……</p>
+      <p id="curtainSubtext" class="curtain-subtext" hidden></p>
+      <button type="button" id="curtainRetryBtn" class="curtain-retry-btn" hidden>加载有点慢，点此重试</button>
     </div>
   </div>
 
-  <script src="./quiz-config.js?v=3"></script>
-  <script src="./assets/app.js?v=3"></script>
+  <script src="./quiz-config.js?v=4"></script>
+  <script src="./assets/app.js?v=4"></script>
 </body>
 </html>

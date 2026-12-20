@@ -958,7 +958,13 @@ body.scene-active .sound-toggle {
   width: 100%;
   height: 100%;
   border: 0;
-  background: transparent;
+  background: #081210;
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.scene-frame.loaded {
+  opacity: 1;
 }
 
 .scene-curtain {
@@ -1008,6 +1014,39 @@ body.scene-active .sound-toggle {
   font-size: 16px;
   letter-spacing: 0.14em;
   color: var(--gold-bright);
+}
+
+.curtain-subtext {
+  margin: -4px 0 0;
+  max-width: 280px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-dim);
+}
+
+.curtain-subtext[hidden],
+.curtain-retry-btn[hidden] {
+  display: none;
+}
+
+.curtain-retry-btn {
+  margin-top: 6px;
+  min-height: 40px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(235, 206, 152, 0.44);
+  background: rgba(235, 206, 152, 0.12);
+  color: var(--gold-bright);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 140ms var(--ease-out), background-color 160ms ease;
+}
+
+.curtain-retry-btn:active {
+  transform: scale(0.96);
+  background: rgba(235, 206, 152, 0.22);
 }
 
 /* ============================================================================
