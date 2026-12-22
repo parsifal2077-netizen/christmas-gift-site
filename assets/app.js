@@ -616,7 +616,7 @@
     setActivePanel("verdict");
   }
 
-  const SCENE_VERSION = "7";
+  const SCENE_VERSION = "8";
 
   function withVersion(url) {
     if (!url) return url;
