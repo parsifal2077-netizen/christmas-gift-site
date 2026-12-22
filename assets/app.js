@@ -616,7 +616,7 @@
     setActivePanel("verdict");
   }
 
-  const SCENE_VERSION = "5";
+  const SCENE_VERSION = "6";
 
   function withVersion(url) {
     if (!url) return url;
@@ -896,4 +896,5 @@
   initCover();
   setActivePanel("cover");
   SnowStage.start();
+  setTimeout(preloadScenesInBackground, 450);
 })();
