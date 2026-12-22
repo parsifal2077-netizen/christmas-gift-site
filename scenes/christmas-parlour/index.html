@@ -6,8 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no, email=no, address=no" />
   <title>松影平安夜 · 圣诞壁炉互动壁纸</title>
-  <script src="../../quiz-config.js?v=8"></script>
-  <script src="../../assets/voucher-card.js?v=8"></script>
+  <script src="../../quiz-config.js?v=9"></script>
+  <script src="../../assets/voucher-card.js?v=9"></script>
   <script>
     window.__getParlourVoucherBox = function () {
       var cfg = null;
@@ -4961,9 +4961,20 @@ void main() {
     }
 
     .toast {
-      bottom: calc(max(clamp(12px, 2.4vh, 24px), calc(var(--safe-bottom) + 8px)) + 62px);
-      max-width: min(calc(100vw - max(28px, calc(var(--safe-left) + var(--safe-right) + 24px))), 540px);
-      -webkit-backdrop-filter: blur(14px);
+      top: max(clamp(16px, 2.6vh, 28px), calc(var(--safe-top) + 10px));
+      bottom: auto;
+      max-width: min(calc(100vw - max(280px, calc(var(--safe-left) + var(--safe-right) + 240px))), 500px);
+      background: rgba(20, 14, 11, 0.42);
+      border-color: rgba(248, 206, 128, 0.28);
+      backdrop-filter: blur(10px) saturate(120%);
+      -webkit-backdrop-filter: blur(10px) saturate(120%);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34), 0 0 18px rgba(255, 174, 66, 0.14);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+
+    .toast.hidden {
+      transform: translate(-50%, -10px);
     }
 
     .egg-drawer {
@@ -5076,7 +5087,9 @@ void main() {
       }
 
       .toast {
-        bottom: calc(max(8px, calc(var(--safe-bottom) + 4px)) + 52px);
+        top: max(10px, calc(var(--safe-top) + 6px));
+        bottom: auto;
+        max-width: min(calc(100vw - 260px), 440px);
         padding: 7px 16px;
         font-size: 12.5px;
       }
@@ -5227,9 +5240,11 @@ void main() {
       }
 
       body:not(.forced-landscape) .toast {
-        bottom: calc(max(12px, calc(var(--safe-bottom) + 8px)) + 64px);
-        padding: 9px 16px;
-        font-size: 13px;
+        top: calc(max(12px, calc(var(--safe-top) + 8px)) + 54px);
+        bottom: auto;
+        max-width: calc(100vw - max(28px, calc(var(--safe-left) + var(--safe-right) + 24px)));
+        padding: 8px 15px;
+        font-size: 12.5px;
       }
 
       body:not(.forced-landscape) .ks-panel {
@@ -5349,10 +5364,11 @@ void main() {
     }
 
     body.forced-landscape .toast {
-      bottom: calc(max(8px, calc(var(--safe-bottom) + 4px)) + 52px);
-      max-width: min(calc(var(--stage-w, 100vh) - max(28px, calc(var(--safe-left) + var(--safe-right) + 20px))), 520px);
-      padding: 7px 16px;
-      font-size: 12.5px;
+      top: max(10px, calc(var(--safe-top) + 6px));
+      bottom: auto;
+      max-width: min(calc(var(--stage-w, 100vh) - 240px), 420px);
+      padding: 7px 15px;
+      font-size: 12px;
     }
 
     body.forced-landscape .exit-table-btn {
