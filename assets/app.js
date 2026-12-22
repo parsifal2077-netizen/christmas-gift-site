@@ -616,13 +616,21 @@
     setActivePanel("verdict");
   }
 
+  const SCENE_VERSION = "5";
+
+  function withVersion(url) {
+    if (!url) return url;
+    return url + (url.includes("?") ? "&" : "?") + "v=" + SCENE_VERSION;
+  }
+
   function buildTargetSceneUrl(passed) {
     const scenes = CFG.scenes || {};
     if (passed) {
-      return scenes.parlour || "./scenes/christmas-parlour/index.html";
+      return withVersion(scenes.parlour || "./scenes/christmas-parlour/index.html");
     }
     const base = scenes.mochi || "./scenes/mochi-tree/index.html";
     const params = new URLSearchParams();
+    params.set("v", SCENE_VERSION);
     params.set("direct", "1");
     params.set("embedded", "1");
     const mochiCfg = CFG.mochiScene || {};
@@ -639,11 +647,10 @@
   function preloadScenesInBackground() {
     if (scenesPreloaded || typeof window.fetch !== "function") return;
     scenesPreloaded = true;
-    const scenes = CFG.scenes || {};
     const urls = [
-      scenes.parlour || "./scenes/christmas-parlour/index.html",
+      buildTargetSceneUrl(true),
       "./scenes/mochi-tree/vendor/three.min.js",
-      scenes.mochi || "./scenes/mochi-tree/index.html"
+      buildTargetSceneUrl(false)
     ];
     // Stagger sequentially so we never choke low-bandwidth mobile links
     urls.reduce(
