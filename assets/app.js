@@ -7,7 +7,7 @@
     return;
   }
 
-  const SCENE_VERSION = "12";
+  const SCENE_VERSION = "13";
 
   // ==========================================================================
   // Gentle Procedural Web Audio (UI Chimes + Tactile Vinyl Needle SFX)
@@ -624,7 +624,17 @@
     sceneCurtain: document.getElementById("sceneCurtain"),
     curtainText: document.getElementById("curtainText"),
     curtainSubtext: document.getElementById("curtainSubtext"),
-    curtainRetryBtn: document.getElementById("curtainRetryBtn")
+    curtainRetryBtn: document.getElementById("curtainRetryBtn"),
+    santaBootLoader: document.getElementById("santaBootLoader"),
+    bootSleighMover: document.getElementById("bootSleighMover"),
+    bootStatusText: document.getElementById("bootStatusText"),
+    bootProgressFill: document.getElementById("bootProgressFill"),
+    bootProgressStarRail: document.getElementById("bootProgressStarRail"),
+    bootPercent: document.getElementById("bootPercent"),
+    bootStepBg: document.getElementById("bootStepBg"),
+    bootStepTree: document.getElementById("bootStepTree"),
+    bootStepHouse: document.getElementById("bootStepHouse"),
+    bootSkipBtn: document.getElementById("bootSkipBtn")
   };
 
   // ==========================================================================
@@ -753,6 +763,7 @@
         disarmUnlock();
         return;
       }
+      if (document.body.classList.contains("boot-loading")) return;
       const target = e && e.target;
       if (target && target.closest) {
         // Let direct clicks on the turntable or scene-jump debug bar handle themselves cleanly
@@ -1357,6 +1368,7 @@
       slot.fallbackTimer = null;
     }
     slot.ready = true;
+    BootLoader.report(key === "mochi" ? "mochiReady" : "parlourReady");
     const cb = slot.onReady;
     slot.onReady = null;
     if (typeof cb === "function") {
@@ -1368,7 +1380,7 @@
         if (state.stage !== "scene" && !prewarm.parlour.frame) {
           warmSceneFrame("parlour");
         }
-      }, 280);
+      }, 120);
     }
   }
 
@@ -1394,6 +1406,7 @@
     iframe.addEventListener("load", () => {
       if (slot.frame !== iframe) return;
       slot.loaded = true;
+      BootLoader.report(isParlour ? "parlourLoad" : "mochiLoad");
       ViewportBridge.pushSafeInsetsToFrame(iframe);
       // Fallback if SCENE_PRELOAD_READY postMessage is delayed
       slot.fallbackTimer = setTimeout(() => {
@@ -1413,18 +1426,240 @@
     scenesPreloaded = true;
     // Scene 2 (mochi-tree) is visited first on Attempt 1, so warm its WebGL shaders first
     warmSceneFrame("mochi");
-    if (isLowMemPhone && typeof window.fetch === "function") {
+    if (isLowMemPhone) {
       // On phones keep 1 WebGL context at a time, while warming HTTP cache for Scene 1 HTML
-      fetch(buildTargetSceneUrl(true, true), { credentials: "same-origin" }).catch(() => {});
+      if (typeof window.fetch === "function") {
+        fetch(buildTargetSceneUrl(true, true), { credentials: "same-origin" })
+          .then(() => {
+            BootLoader.report("parlourLoad");
+            BootLoader.report("parlourReady");
+          })
+          .catch(() => {
+            BootLoader.report("parlourLoad");
+            BootLoader.report("parlourReady");
+          });
+      } else {
+        BootLoader.report("parlourLoad");
+        BootLoader.report("parlourReady");
+      }
     } else {
       // Fallback trigger in case mochi takes longer on slow network
       setTimeout(() => {
         if (state.stage !== "scene" && !prewarm.parlour.frame) {
           warmSceneFrame("parlour");
         }
-      }, 4200);
+      }, 2800);
     }
   }
+
+  // ==========================================================================
+  // Stage 0: Santa Sleigh Delivery Opening Loader (Waits for 3D Shader Warmup)
+  // ==========================================================================
+  const BootLoader = (() => {
+    const MIN_SHOW_MS = 2100;
+    const SKIP_OFFER_MS = 9500;
+    const MAX_WAIT_MS = 16500;
+    const WEIGHTS = {
+      bg: 14,
+      mochiLoad: 18,
+      mochiReady: 22,
+      parlourLoad: 20,
+      parlourReady: 26
+    };
+    const STATUS_LINES = [
+      { min: 0, text: "正在为驯鹿系好铃铛，装上冬夜来信……" },
+      { min: 25, text: "雪橇掠过积雪松林，正在悄悄点亮满屋星光……" },
+      { min: 55, text: "壁炉刚刚添好暖柴，正在烘暖这封平安夜邀请函……" },
+      { min: 85, text: "铃铛声越来越近，马上就送到你手边啦……" }
+    ];
+
+    const flags = {
+      bg: false,
+      mochiLoad: false,
+      mochiReady: false,
+      parlourLoad: false,
+      parlourReady: false
+    };
+
+    let started = false;
+    let finished = false;
+    let startTs = 0;
+    let displayPct = 2;
+    let lastStatus = "";
+    let tickTimer = null;
+    let skipTimer = null;
+    let maxTimer = null;
+
+    function computeRealPct() {
+      let sum = 0;
+      Object.keys(WEIGHTS).forEach((k) => {
+        if (flags[k]) sum += WEIGHTS[k];
+      });
+      return Math.min(100, sum);
+    }
+
+    function setStatus(text) {
+      if (!el.bootStatusText || text === lastStatus) return;
+      lastStatus = text;
+      el.bootStatusText.classList.add("swapping");
+      setTimeout(() => {
+        if (!el.bootStatusText) return;
+        el.bootStatusText.textContent = text;
+        el.bootStatusText.classList.remove("swapping");
+      }, 150);
+    }
+
+    function paint(pct, arrived) {
+      const ratio = Math.max(0.02, Math.min(1, pct / 100));
+      if (el.bootProgressFill) {
+        el.bootProgressFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+      if (el.bootProgressStarRail) {
+        el.bootProgressStarRail.style.transform = `translate3d(${((ratio - 1) * 100).toFixed(2)}%, 0, 0)`;
+      }
+      if (el.bootPercent) {
+        el.bootPercent.textContent = `${Math.round(pct)}%`;
+      }
+      if (el.bootSleighMover) {
+        if (arrived) {
+          el.bootSleighMover.style.transform = "translate3d(48%, -12px, 0)";
+        } else {
+          const xPct = -28 + ratio * 52; // -28% -> +24% smooth arc across the sky
+          const yPx = Math.round(6 - Math.sin(ratio * Math.PI) * 14);
+          el.bootSleighMover.style.transform = `translate3d(${xPct.toFixed(2)}%, ${yPx}px, 0)`;
+        }
+      }
+      if (!arrived) {
+        let msg = STATUS_LINES[0].text;
+        for (let i = STATUS_LINES.length - 1; i >= 0; i--) {
+          if (pct >= STATUS_LINES[i].min) {
+            msg = STATUS_LINES[i].text;
+            break;
+          }
+        }
+        setStatus(msg);
+      }
+    }
+
+    function clearTimers() {
+      if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+      if (skipTimer) { clearTimeout(skipTimer); skipTimer = null; }
+      if (maxTimer) { clearTimeout(maxTimer); maxTimer = null; }
+    }
+
+    function finish(immediate) {
+      if (finished) return;
+      finished = true;
+      clearTimers();
+      displayPct = 100;
+      if (el.bootStepBg) el.bootStepBg.classList.add("done");
+      if (el.bootStepTree && flags.mochiReady) el.bootStepTree.classList.add("done");
+      if (el.bootStepHouse && flags.parlourReady) el.bootStepHouse.classList.add("done");
+      if (el.bootSkipBtn) el.bootSkipBtn.hidden = true;
+
+      if (!el.santaBootLoader) {
+        document.body.classList.remove("boot-loading");
+        SnowStage.start();
+        VinylPlayer.autoStartOnLoad();
+        return;
+      }
+
+      el.santaBootLoader.classList.add("arrived");
+      setStatus("冬夜来信已送达，准备启封吧 ✦");
+      paint(100, true);
+
+      const holdMs = immediate ? 160 : 520;
+      setTimeout(() => {
+        SnowStage.start();
+        document.body.classList.remove("boot-loading");
+        VinylPlayer.autoStartOnLoad();
+        el.santaBootLoader.classList.add("leaving");
+        setTimeout(() => {
+          el.santaBootLoader.hidden = true;
+        }, 560);
+      }, holdMs);
+    }
+
+    function report(stageKey) {
+      if (!Object.prototype.hasOwnProperty.call(flags, stageKey) || flags[stageKey]) return;
+      flags[stageKey] = true;
+      if (stageKey === "bg" && el.bootStepBg) el.bootStepBg.classList.add("done");
+      if (stageKey === "mochiReady" && el.bootStepTree) el.bootStepTree.classList.add("done");
+      if (stageKey === "parlourReady" && el.bootStepHouse) el.bootStepHouse.classList.add("done");
+    }
+
+    function start() {
+      if (started) return;
+      started = true;
+      startTs = performance.now();
+
+      if (!el.santaBootLoader) {
+        document.body.classList.remove("boot-loading");
+        SnowStage.start();
+        VinylPlayer.autoStartOnLoad();
+        setTimeout(preloadScenesInBackground, 450);
+        return;
+      }
+
+      if (el.bootSkipBtn) {
+        el.bootSkipBtn.addEventListener("click", () => {
+          Sound.click();
+          finish(true);
+        }, { once: true });
+      }
+
+      // 1. Preload & decode main parlor backdrop image
+      const bgImg = new Image();
+      const onBgDone = () => report("bg");
+      bgImg.onload = () => {
+        if (typeof bgImg.decode === "function") {
+          bgImg.decode().then(onBgDone, onBgDone);
+        } else {
+          onBgDone();
+        }
+      };
+      bgImg.onerror = onBgDone;
+      bgImg.src = `./assets/shell-bg.webp?v=${SCENE_VERSION}`;
+
+      // 2. Immediately begin background 3D scene WebGL shader pre-warming while Santa flies
+      setTimeout(preloadScenesInBackground, 140);
+
+      paint(displayPct, false);
+
+      tickTimer = setInterval(() => {
+        if (finished) return;
+        const elapsed = performance.now() - startTs;
+        const realPct = computeRealPct();
+        const minProgress = Math.min(1, elapsed / MIN_SHOW_MS);
+
+        if (realPct >= 100 && elapsed >= MIN_SHOW_MS) {
+          finish(false);
+          return;
+        }
+
+        // Smooth visual target: never rush past 96% before real shaders finish, never stall lifelessly
+        const cappedTarget = realPct >= 100
+          ? Math.max(displayPct, Math.min(97, minProgress * 97))
+          : Math.min(95, Math.max(realPct, Math.min(realPct + 14, minProgress * 46)));
+
+        const step = Math.max(0.65, (cappedTarget - displayPct) * 0.22);
+        displayPct = Math.min(cappedTarget, displayPct + step);
+        paint(displayPct, false);
+      }, 80);
+
+      skipTimer = setTimeout(() => {
+        if (!finished && el.bootSkipBtn) {
+          el.bootSkipBtn.hidden = false;
+        }
+      }, SKIP_OFFER_MS);
+
+      maxTimer = setTimeout(() => {
+        if (!finished) finish(false);
+      }, MAX_WAIT_MS);
+    }
+
+    return { start, report, finish };
+  })();
 
   let slowHintTimer = null;
   let retryOfferTimer = null;
@@ -1857,7 +2092,5 @@
   // Boot
   initCover();
   setActivePanel("cover");
-  SnowStage.start();
-  VinylPlayer.autoStartOnLoad();
-  setTimeout(preloadScenesInBackground, 600);
+  BootLoader.start();
 })();
