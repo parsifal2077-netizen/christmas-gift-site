@@ -7,7 +7,7 @@
     return;
   }
 
-  const SCENE_VERSION = "11";
+  const SCENE_VERSION = "12";
 
   // ==========================================================================
   // Gentle Procedural Web Audio (UI Chimes + Tactile Vinyl Needle SFX)
@@ -685,8 +685,9 @@
       const kbOpen = Boolean(vv && window.innerHeight - vv.height > 120 && isEditableFocused());
       document.body.classList.toggle("keyboard-open", kbOpen);
 
-      const frame = el.sceneStage ? el.sceneStage.querySelector("iframe") : null;
-      if (frame) pushSafeInsetsToFrame(frame);
+      if (el.sceneStage) {
+        el.sceneStage.querySelectorAll("iframe").forEach(pushSafeInsetsToFrame);
+      }
     }
 
     function scheduleSyncBurst() {
@@ -1295,15 +1296,17 @@
     return url + (url.includes("?") ? "&" : "?") + "v=" + SCENE_VERSION;
   }
 
-  function buildTargetSceneUrl(passed) {
+  function buildTargetSceneUrl(passed, isPreload) {
     const scenes = CFG.scenes || {};
     if (passed) {
-      return withVersion(scenes.parlour || "./scenes/christmas-parlour/index.html");
+      const baseUrl = withVersion(scenes.parlour || "./scenes/christmas-parlour/index.html");
+      return isPreload ? `${baseUrl}&preload=1` : baseUrl;
     }
     const base = scenes.mochi || "./scenes/mochi-tree/index.html";
     const params = new URLSearchParams();
     params.set("v", SCENE_VERSION);
     params.set("embedded", "1");
+    if (isPreload) params.set("preload", "1");
     const mochiCfg = CFG.mochiScene || {};
     if (mochiCfg.whisperText) params.set("whisper", mochiCfg.whisperText);
     if (mochiCfg.giftMessage) params.set("giftMsg", mochiCfg.giftMessage);
@@ -1312,27 +1315,115 @@
   }
 
   // ==========================================================================
-  // Silent Background Preload While Answering Quiz (Warms Browser Cache)
+  // Background 3D Scene Shader & Texture Pre-Warmer (Instant Entry After Quiz)
   // ==========================================================================
+  const isLowMemPhone = Boolean(
+    window.matchMedia &&
+    window.matchMedia("(pointer: coarse)").matches &&
+    Math.min(window.screen.width || 999, window.screen.height || 999) < 768
+  );
+
+  const prewarm = {
+    parlour: { frame: null, loaded: false, ready: false, onReady: null, fallbackTimer: null },
+    mochi: { frame: null, loaded: false, ready: false, onReady: null, fallbackTimer: null }
+  };
+
+  function destroyPrewarm(key) {
+    const slot = prewarm[key];
+    if (!slot) return;
+    if (slot.fallbackTimer) {
+      clearTimeout(slot.fallbackTimer);
+      slot.fallbackTimer = null;
+    }
+    slot.onReady = null;
+    slot.loaded = false;
+    slot.ready = false;
+    if (slot.frame) {
+      try {
+        slot.frame.src = "about:blank";
+      } catch (_) {}
+      if (slot.frame.parentNode) {
+        slot.frame.parentNode.removeChild(slot.frame);
+      }
+      slot.frame = null;
+    }
+  }
+
+  function markPrewarmReady(key) {
+    const slot = prewarm[key];
+    if (!slot || !slot.frame || slot.ready) return;
+    if (slot.fallbackTimer) {
+      clearTimeout(slot.fallbackTimer);
+      slot.fallbackTimer = null;
+    }
+    slot.ready = true;
+    const cb = slot.onReady;
+    slot.onReady = null;
+    if (typeof cb === "function") {
+      cb(slot.frame);
+    }
+    // On desktop/laptop, once Scene 2 finishes shader warm-up, immediately pre-warm Scene 1 too
+    if (key === "mochi" && !isLowMemPhone && !prewarm.parlour.frame) {
+      setTimeout(() => {
+        if (state.stage !== "scene" && !prewarm.parlour.frame) {
+          warmSceneFrame("parlour");
+        }
+      }, 280);
+    }
+  }
+
+  function warmSceneFrame(key) {
+    const slot = prewarm[key];
+    if (!slot || !el.sceneStage) return;
+    if (slot.frame && slot.frame.isConnected) return;
+
+    const isParlour = key === "parlour";
+    const iframe = document.createElement("iframe");
+    iframe.className = "scene-frame prewarm-frame";
+    iframe.dataset.sceneKey = key;
+    iframe.title = isParlour ? "松影平安夜 · 圣诞小屋" : "麻薯奶蛙圣诞树";
+    iframe.setAttribute("allow", "autoplay; fullscreen");
+    iframe.setAttribute("tabindex", "-1");
+    iframe.setAttribute("aria-hidden", "true");
+
+    slot.frame = iframe;
+    slot.loaded = false;
+    slot.ready = false;
+    slot.onReady = null;
+
+    iframe.addEventListener("load", () => {
+      if (slot.frame !== iframe) return;
+      slot.loaded = true;
+      ViewportBridge.pushSafeInsetsToFrame(iframe);
+      // Fallback if SCENE_PRELOAD_READY postMessage is delayed
+      slot.fallbackTimer = setTimeout(() => {
+        if (slot.frame === iframe && !slot.ready) {
+          markPrewarmReady(key);
+        }
+      }, 1800);
+    }, { once: true });
+
+    iframe.src = buildTargetSceneUrl(isParlour, true);
+    el.sceneStage.appendChild(iframe);
+  }
+
   let scenesPreloaded = false;
   function preloadScenesInBackground() {
-    if (scenesPreloaded || typeof window.fetch !== "function") return;
+    if (scenesPreloaded) return;
     scenesPreloaded = true;
-    const urls = [
-      buildTargetSceneUrl(true),
-      "./scenes/mochi-tree/vendor/three.min.js",
-      buildTargetSceneUrl(false)
-    ];
-    // Stagger sequentially so we never choke low-bandwidth mobile links
-    urls.reduce(
-      (chain, url) =>
-        chain.then(() =>
-          fetch(url, { credentials: "same-origin" })
-            .then((r) => (r.ok ? r.text() : null))
-            .catch(() => null)
-        ),
-      Promise.resolve()
-    );
+    // Scene 2 (mochi-tree) is visited first on Attempt 1, so warm its WebGL shaders first
+    warmSceneFrame("mochi");
+    if (isLowMemPhone && typeof window.fetch === "function") {
+      // On phones keep 1 WebGL context at a time, while warming HTTP cache for Scene 1 HTML
+      fetch(buildTargetSceneUrl(true, true), { credentials: "same-origin" }).catch(() => {});
+    } else {
+      // Fallback trigger in case mochi takes longer on slow network
+      setTimeout(() => {
+        if (state.stage !== "scene" && !prewarm.parlour.frame) {
+          warmSceneFrame("parlour");
+        }
+      }, 4200);
+    }
   }
 
   let slowHintTimer = null;
@@ -1372,36 +1463,111 @@
     }
   }
 
-  function launchTargetScene() {
+  function activatePrewarmedIframe(iframe) {
+    if (!iframe) return;
+    iframe.classList.remove("prewarm-frame");
+    iframe.removeAttribute("tabindex");
+    iframe.removeAttribute("aria-hidden");
+    ViewportBridge.pushSafeInsetsToFrame(iframe);
+    try {
+      if (iframe.contentWindow && typeof iframe.contentWindow.__activatePreloadedScene === "function") {
+        iframe.contentWindow.__activatePreloadedScene();
+      } else if (iframe.contentWindow) {
+        iframe.contentWindow.postMessage({ type: "SCENE_ACTIVATE" }, "*");
+      }
+    } catch (_) {}
+  }
+
+  function launchTargetScene(forceFresh) {
     if (state.isTransitioning) return;
     state.isTransitioning = true;
     Sound.click();
     clearCurtainTimers();
 
     const passed = state.lastPassed;
+    const key = passed ? "parlour" : "mochi";
     VinylPlayer.suspendForScene();
     if (passed) {
       armSceneAudioCtx();
+      // Final destination reached — release Scene 2 VRAM cleanly
+      destroyPrewarm("mochi");
     } else {
       releaseSceneAudioCtx();
     }
+
+    if (forceFresh) {
+      destroyPrewarm(key);
+    }
+
     const branchCfg = passed ? (CFG.verdict && CFG.verdict.pass) : (CFG.verdict && CFG.verdict.fail);
     el.curtainText.textContent =
       (branchCfg && branchCfg.loadingText) || (passed ? "正在推开圣诞小屋的门……" : "正在前往圣诞树下……");
     el.sceneCurtain.classList.add("visible");
 
-    // Clean any existing frame before creating new one
-    el.sceneStage.innerHTML = "";
+    const slot = prewarm[key];
+    // Fast path: reuse already-mounted pre-warmed iframe (shaders already compiled!)
+    if (slot && slot.frame && slot.frame.isConnected) {
+      const iframe = slot.frame;
+      let revealed = false;
+      const revealWarm = (isInstant) => {
+        if (revealed || !iframe.isConnected) return;
+        revealed = true;
+        clearCurtainTimers();
+        activatePrewarmedIframe(iframe);
+        SnowStage.stop();
+        document.body.classList.add("scene-active");
+        iframe.classList.add("loaded");
+        el.sceneStage.classList.add("mounted");
+        state.stage = "scene";
+        setTimeout(() => {
+          ViewportBridge.pushSafeInsetsToFrame(iframe);
+          el.sceneCurtain.classList.remove("visible");
+          state.isTransitioning = false;
+        }, isInstant ? 180 : 240);
+      };
 
+      if (slot.ready) {
+        // Trigger synchronous activation right inside user click gesture for instant audio unlock
+        activatePrewarmedIframe(iframe);
+        revealWarm(true);
+        return;
+      }
+
+      // Still finishing shader warm-up: wait on the existing iframe instead of restarting from scratch
+      slot.onReady = () => revealWarm(false);
+      slowHintTimer = setTimeout(() => {
+        if (revealed || !iframe.isConnected || !el.curtainSubtext) return;
+        el.curtainSubtext.textContent = "3D 场景正在完成最后渲染，马上就好……";
+        el.curtainSubtext.hidden = false;
+      }, 4500);
+      retryOfferTimer = setTimeout(() => {
+        if (revealed || !iframe.isConnected) return;
+        if (el.curtainSubtext) {
+          el.curtainSubtext.textContent = "当前网络拉取比较慢，可以继续稍等，或点下面重新加载。";
+          el.curtainSubtext.hidden = false;
+        }
+        if (el.curtainRetryBtn) {
+          el.curtainRetryBtn.hidden = false;
+        }
+      }, 18000);
+      return;
+    }
+
+    // Fallback path: mount fresh non-preload iframe directly
     const iframe = document.createElement("iframe");
     iframe.className = "scene-frame";
+    iframe.dataset.sceneKey = key;
     iframe.title = passed ? "松影平安夜 · 圣诞小屋" : "麻薯奶蛙圣诞树";
     iframe.setAttribute("allow", "autoplay; fullscreen");
+    slot.frame = iframe;
+    slot.loaded = false;
+    slot.ready = false;
 
     let revealed = false;
     const revealScene = () => {
       if (revealed || !iframe.isConnected) return;
       revealed = true;
+      slot.ready = true;
       clearCurtainTimers();
       SnowStage.stop();
       document.body.classList.add("scene-active");
@@ -1411,17 +1577,16 @@
       setTimeout(() => {
         el.sceneCurtain.classList.remove("visible");
         state.isTransitioning = false;
-      }, 320);
+      }, 280);
     };
 
     iframe.addEventListener("load", () => {
+      slot.loaded = true;
       ViewportBridge.pushSafeInsetsToFrame(iframe);
       setTimeout(() => ViewportBridge.pushSafeInsetsToFrame(iframe), 180);
-      // Short settle so WebGL canvas paints its first frame beneath the curtain
-      setTimeout(revealScene, 320);
+      setTimeout(revealScene, 280);
     }, { once: true });
 
-    // Never drop the curtain onto an unloaded white iframe; show patient feedback & retry option instead
     slowHintTimer = setTimeout(() => {
       if (revealed || !iframe.isConnected || !el.curtainSubtext) return;
       el.curtainSubtext.textContent = "3D 场景文件较大，首次打开需要多等几秒钟……";
@@ -1439,7 +1604,7 @@
       }
     }, 20000);
 
-    iframe.src = buildTargetSceneUrl(passed);
+    iframe.src = buildTargetSceneUrl(passed, false);
     el.sceneStage.appendChild(iframe);
   }
 
@@ -1452,10 +1617,10 @@
     el.sceneCurtain.classList.add("visible");
 
     setTimeout(() => {
-      // Completely destroy iframe to release WebGL context & Web Audio cleanly
+      // Release Scene 2 (mochi-tree) cleanly while keeping any pre-warmed Scene 1 alive
       releaseSceneAudioCtx();
       el.sceneStage.classList.remove("mounted");
-      el.sceneStage.innerHTML = "";
+      destroyPrewarm("mochi");
       document.body.classList.remove("scene-active");
 
       state.attempt += 1;
@@ -1467,6 +1632,11 @@
       renderQuestion(0);
       setActivePanel("quiz");
       VinylPlayer.resumeAfterScene();
+
+      // Ensure Scene 1 (christmas-parlour) is pre-warmed while re-taking the quiz (especially on phones)
+      if (!prewarm.parlour.frame) {
+        setTimeout(() => warmSceneFrame("parlour"), 240);
+      }
 
       requestAnimationFrame(() => {
         el.sceneCurtain.classList.remove("visible");
@@ -1561,7 +1731,7 @@
   if (el.curtainRetryBtn) {
     el.curtainRetryBtn.addEventListener("click", () => {
       state.isTransitioning = false;
-      launchTargetScene();
+      launchTargetScene(true);
     });
   }
 
@@ -1601,15 +1771,18 @@
     });
   }
 
-  // Listen for retry trigger & safe-area handshake from embedded scenes
+  // Listen for retry trigger, preload ready & safe-area handshake from embedded scenes
   window.addEventListener("message", (event) => {
     const data = event && event.data;
     if (!data || typeof data !== "object") return;
     if (data.type === "MOCHI_QUIZ_RETRY" && state.stage === "scene") {
       returnToQuizRetry();
+    } else if (data.type === "SCENE_PRELOAD_READY" && (data.scene === "parlour" || data.scene === "mochi")) {
+      markPrewarmReady(data.scene);
     } else if (data.type === "REQUEST_PARENT_SAFE_AREA") {
-      const frame = el.sceneStage ? el.sceneStage.querySelector("iframe") : null;
-      if (frame) ViewportBridge.pushSafeInsetsToFrame(frame);
+      if (el.sceneStage) {
+        el.sceneStage.querySelectorAll("iframe").forEach(ViewportBridge.pushSafeInsetsToFrame);
+      }
     }
   });
 
@@ -1686,5 +1859,5 @@
   setActivePanel("cover");
   SnowStage.start();
   VinylPlayer.autoStartOnLoad();
-  setTimeout(preloadScenesInBackground, 450);
+  setTimeout(preloadScenesInBackground, 600);
 })();

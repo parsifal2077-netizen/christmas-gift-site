@@ -88,7 +88,7 @@ body {
   font-family: var(--font-sans);
   color: var(--ink-light);
   background-color: #0b1c1c;
-  background-image: url("./shell-bg.webp?v=11");
+  background-image: url("./shell-bg.webp?v=12");
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -1522,17 +1522,29 @@ body.scene-active .vinyl-note {
 }
 
 .scene-frame {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
   background: #0b1915;
   opacity: 0;
-  transition: opacity 280ms ease;
+  transition: opacity 260ms ease;
+}
+
+.scene-frame.prewarm-frame {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .scene-frame.loaded {
   opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 2;
 }
 
 .scene-curtain {

@@ -8843,8 +8843,17 @@
         });
       }
 
+      const PRELOAD_MODE = new URLSearchParams(location.search).get('preload') === '1';
+      let sceneActivated = !PRELOAD_MODE;
+      let animateLoopRunning = false;
+
       function animate() {
-        requestAnimationFrame(animate);
+        if (sceneActivated) {
+          animateLoopRunning = true;
+          requestAnimationFrame(animate);
+        } else {
+          animateLoopRunning = false;
+        }
 
         const dt = Math.min(clock.getDelta(), 0.045);
         const elapsed = clock.elapsedTime;
@@ -9677,7 +9686,8 @@
         updateFogMirrorStage(dt);
       }
 
-      if (DIRECT_ENTRY) {
+      function startDirectEntryEntrance() {
+        if (!DIRECT_ENTRY) return;
         if (introCardCurtainEl) introCardCurtainEl.classList.add('hidden');
         if (blessingInterludeEl) blessingInterludeEl.classList.remove('active', 'exiting');
         revealMochiChromeUI();
@@ -9689,11 +9699,51 @@
             giftWhisperToast.classList.add('visible');
             giftWhisperTimer = setTimeout(hideGiftWhisper, 7000);
           }
-        }, 420);
+        }, 280);
       }
 
-      animate();
-      setTimeout(pulseAura, 350);
+      window.__activatePreloadedScene = function () {
+        if (sceneActivated) return;
+        sceneActivated = true;
+        clock.getDelta();
+        try {
+          window.dispatchEvent(new Event('resize'));
+        } catch (_) {}
+        if (!animateLoopRunning) animate();
+        startDirectEntryEntrance();
+        setTimeout(pulseAura, 220);
+      };
+
+      window.addEventListener('message', (ev) => {
+        if (ev && ev.data && ev.data.type === 'SCENE_ACTIVATE') {
+          window.__activatePreloadedScene();
+        }
+      });
+
+      if (PRELOAD_MODE) {
+        if (DIRECT_ENTRY) {
+          if (introCardCurtainEl) introCardCurtainEl.classList.add('hidden');
+          if (blessingInterludeEl) blessingInterludeEl.classList.remove('active', 'exiting');
+        }
+        try {
+          if (renderer.compile) renderer.compile(scene, camera);
+        } catch (_) {}
+        animate();
+        requestAnimationFrame(() => {
+          if (!sceneActivated) {
+            animate();
+            try {
+              if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'SCENE_PRELOAD_READY', scene: 'mochi' }, '*');
+              }
+            } catch (_) {}
+          }
+        });
+      } else {
+        startDirectEntryEntrance();
+        animate();
+        setTimeout(pulseAura, 350);
+      }
     })();
   </script>
 </body>
