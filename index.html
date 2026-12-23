@@ -7,121 +7,518 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no, email=no, address=no" />
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0b1815" />
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#091412" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0e221c" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c1c17" />
   <meta name="color-scheme" content="dark" />
   <title>冬夜来信 · 平安夜的秘密</title>
-  <style>html,body{background:#091412;margin:0;}</style>
-  <link rel="stylesheet" href="./assets/style.css?v=10" />
+  <style>html,body{background:#0b1c1c;margin:0;}</style>
+  <link rel="preload" as="image" href="./assets/shell-bg.webp?v=11" type="image/webp" />
+  <link rel="stylesheet" href="./assets/style.css?v=11" />
 </head>
 <body>
+  <!-- Reusable Christmas Vector Definitions (Never display:none so url(#id) gradients always render) -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="grad-bulb-gold" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fff8d6" stop-opacity="1" />
+        <stop offset="32%" stop-color="#ffd578" stop-opacity="0.72" />
+        <stop offset="70%" stop-color="#f2a246" stop-opacity="0.22" />
+        <stop offset="100%" stop-color="#f2a246" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="grad-bulb-ruby" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffdbe0" stop-opacity="1" />
+        <stop offset="32%" stop-color="#ff6b7a" stop-opacity="0.72" />
+        <stop offset="70%" stop-color="#c9293b" stop-opacity="0.22" />
+        <stop offset="100%" stop-color="#c9293b" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="grad-bulb-pearl" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+        <stop offset="35%" stop-color="#ffecc4" stop-opacity="0.65" />
+        <stop offset="72%" stop-color="#e8c37c" stop-opacity="0.18" />
+        <stop offset="100%" stop-color="#e8c37c" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="grad-pine-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#194d38" />
+        <stop offset="100%" stop-color="#2c7554" />
+      </linearGradient>
+      <linearGradient id="grad-pine-light" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#2c7353" />
+        <stop offset="100%" stop-color="#4e9b74" />
+      </linearGradient>
+      <radialGradient id="grad-berry" cx="35%" cy="30%" r="65%">
+        <stop offset="0%" stop-color="#ff6b78" />
+        <stop offset="48%" stop-color="#cc2436" />
+        <stop offset="100%" stop-color="#7c0f1d" />
+      </radialGradient>
+      <linearGradient id="grad-gold-foil" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fff0c8" />
+        <stop offset="50%" stop-color="#e4be73" />
+        <stop offset="100%" stop-color="#b8893c" />
+      </linearGradient>
+      <linearGradient id="grad-brass" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fff2cb" />
+        <stop offset="48%" stop-color="#dfc07a" />
+        <stop offset="100%" stop-color="#9e7434" />
+      </linearGradient>
+
+      <!-- Soft Fluffy Moonlit Snow Shaders -->
+      <linearGradient id="grad-snow-cap" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" />
+        <stop offset="52%" stop-color="#eef5fd" />
+        <stop offset="86%" stop-color="#d2e2f2" />
+        <stop offset="100%" stop-color="#b9cfe4" />
+      </linearGradient>
+      <linearGradient id="grad-snow-back-hill" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="rgba(220, 236, 248, 0.34)" />
+        <stop offset="45%" stop-color="rgba(146, 178, 196, 0.2)" />
+        <stop offset="100%" stop-color="rgba(20, 40, 42, 0.42)" />
+      </linearGradient>
+      <linearGradient id="grad-snow-front-drift" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" />
+        <stop offset="28%" stop-color="#eef5fc" />
+        <stop offset="72%" stop-color="#d3e3f2" />
+        <stop offset="100%" stop-color="#b7cce0" />
+      </linearGradient>
+      <linearGradient id="grad-snow-mid-drift" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#e5f0fa" />
+        <stop offset="52%" stop-color="#c3d7ea" />
+        <stop offset="100%" stop-color="#9bb6cf" />
+      </linearGradient>
+      <radialGradient id="grad-window-glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.95" />
+        <stop offset="45%" stop-color="#f7b254" stop-opacity="0.45" />
+        <stop offset="100%" stop-color="#f7b254" stop-opacity="0" />
+      </radialGradient>
+
+      <!-- Fluffy Natural Snow Pillow Resting on Card Top Edge -->
+      <symbol id="sym-card-snow-cap" viewBox="0 0 560 32" preserveAspectRatio="none">
+        <!-- Soft cast shadow onto card top rim -->
+        <path
+          d="M12,26 C26,18 48,14 82,16 C116,18 144,12 184,13 C224,14 258,18 296,15 C334,12 374,10 416,14 C456,18 492,13 526,17 C539,19 547,22 552,26 Z"
+          fill="rgba(22, 42, 58, 0.22)"
+          transform="translate(0, 2.5)"
+        />
+        <!-- Fluffy billowing winter snow body -->
+        <path
+          d="M8,26 C15,17 28,11 54,10 C78,9 98,13 128,12 C158,11 178,7 212,8 C246,9 266,14 300,12 C334,10 364,6 402,9 C436,12 458,13 488,10 C516,8 538,13 552,26 C536,24.5 512,24 476,24.2 C424,24.5 352,24.2 280,24.5 C208,24.2 136,24.5 84,24.2 C48,24 24,24.5 8,26 Z"
+          fill="url(#grad-snow-cap)"
+        />
+        <!-- Crisp moonlit top crust highlight -->
+        <path
+          d="M14,22 C24,14 39,10.5 56,10.2 C80,9.5 100,13.2 128,12.2 C158,11.2 178,7.4 212,8.2 C246,9.2 266,14.2 300,12.2 C334,10.2 364,6.4 402,9.2 C436,12.2 458,13.2 488,10.2 C514,8.2 534,12.5 546,22"
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.94)"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        />
+        <!-- Soft secondary snowy contour shadow -->
+        <path
+          d="M46,19 C112,17.5 178,20.5 256,19.2 C334,18 414,20.5 510,18.8"
+          fill="none"
+          stroke="rgba(182, 206, 228, 0.45)"
+          stroke-width="1.2"
+          stroke-linecap="round"
+        />
+      </symbol>
+
+      <!-- Botanical Christmas Holly, Pine Sprig & Winter Berries Corner Ornament -->
+      <symbol id="sym-holly-corner" viewBox="0 0 116 116">
+        <g stroke="url(#grad-pine-light)" stroke-width="1.4" stroke-linecap="round" opacity="0.82">
+          <path d="M12 12 C28 6, 48 6, 68 11" fill="none" />
+          <path d="M24 8 L33 3 M34 8 L44 2 M45 9 L55 4 M55 10 L65 6" />
+          <path d="M28 10 L35 16 M40 10 L48 16 M52 11 L59 17" />
+          <path d="M12 12 C6 28, 6 48, 11 68" fill="none" />
+          <path d="M8 24 L3 33 M8 34 L2 44 M9 45 L4 55 M10 55 L6 65" />
+          <path d="M10 28 L16 35 M10 40 L16 48 M11 52 L17 59" />
+        </g>
+        <path d="M16 16 C28 11, 40 14, 48 22 C43 24, 42 28, 46 32 C37 33, 33 37, 34 42 C24 38, 18 28, 16 16 Z" fill="url(#grad-pine-dark)" />
+        <path d="M18 18 Q31 24 41 29" fill="none" stroke="#85bd9c" stroke-width="0.9" stroke-linecap="round" opacity="0.55" />
+        <path d="M16 16 C11 28, 14 40, 22 48 C24 43, 28 42, 32 46 C33 37, 37 33, 42 34 C38 24, 28 18, 16 16 Z" fill="url(#grad-pine-light)" opacity="0.92" />
+        <path d="M18 18 Q24 31 29 41" fill="none" stroke="#a6d7b8" stroke-width="0.9" stroke-linecap="round" opacity="0.52" />
+        <path d="M22 14 C35 12, 48 16, 56 12 C51 20, 46 23, 38 22 C31 21, 25 18, 22 14 Z" fill="url(#grad-pine-dark)" opacity="0.88" />
+        <circle cx="20" cy="20" r="5.6" fill="url(#grad-berry)" />
+        <circle cx="18.3" cy="18.2" r="1.4" fill="#fff2f4" opacity="0.85" />
+        <circle cx="29" cy="17" r="4.6" fill="url(#grad-berry)" />
+        <circle cx="27.6" cy="15.5" r="1.15" fill="#fff2f4" opacity="0.82" />
+        <circle cx="17" cy="29" r="4.6" fill="url(#grad-berry)" />
+        <circle cx="15.6" cy="27.5" r="1.15" fill="#fff2f4" opacity="0.82" />
+        <path d="M56 26 L57.5 29.8 L61.3 31.3 L57.5 32.8 L56 36.6 L54.5 32.8 L50.7 31.3 L54.5 29.8 Z" fill="url(#grad-gold-foil)" opacity="0.92" />
+        <path d="M31 56 L32.1 58.9 L35 60 L32.1 61.1 L31 64 L29.9 61.1 L27 60 L29.9 58.9 Z" fill="url(#grad-gold-foil)" opacity="0.84" />
+        <circle cx="72" cy="18" r="1.6" fill="#e8c57e" opacity="0.72" />
+        <circle cx="18" cy="72" r="1.6" fill="#e8c57e" opacity="0.72" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Living Winter Snow, Bokeh Fairy Lights & Stardust Canvas -->
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
   <div class="ambient-vignette" aria-hidden="true"></div>
 
-  <button type="button" id="soundToggle" class="sound-toggle" aria-label="静音" title="静音">
-    <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+  <!-- Draped Warm Christmas Fairy String Lights (Top Framing) -->
+  <div class="fairy-garland" aria-hidden="true">
+    <svg class="fairy-garland-svg" viewBox="0 0 1440 128" preserveAspectRatio="xMidYMin slice">
+      <path d="M-20,6 Q350,86 720,18 Q1090,86 1460,6" fill="none" stroke="rgba(46, 82, 66, 0.72)" stroke-width="2.2" />
+      <path d="M-20,14 Q350,98 720,26 Q1090,98 1460,14" fill="none" stroke="rgba(236, 198, 128, 0.28)" stroke-width="1" stroke-dasharray="3 5" />
+
+      <g class="fairy-bulb twinkle-a">
+        <circle cx="72" cy="28" r="22" fill="url(#grad-bulb-gold)" class="bulb-halo" />
+        <rect x="69.5" y="21" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="72" cy="29.5" rx="3.8" ry="5.4" fill="#fff3c4" />
+      </g>
+      <g class="fairy-bulb twinkle-b">
+        <circle cx="168" cy="46" r="24" fill="url(#grad-bulb-ruby)" class="bulb-halo" />
+        <rect x="165.5" y="38.5" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="168" cy="47" rx="3.8" ry="5.5" fill="#ff9ca6" />
+      </g>
+      <g class="fairy-bulb twinkle-c">
+        <circle cx="268" cy="56" r="25" fill="url(#grad-bulb-gold)" class="bulb-halo" />
+        <rect x="265.5" y="48.5" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="268" cy="57" rx="4" ry="5.8" fill="#fff5cc" />
+      </g>
+      <g class="fairy-bulb twinkle-d">
+        <circle cx="366" cy="58" r="22" fill="url(#grad-bulb-pearl)" class="bulb-halo" />
+        <rect x="363.5" y="50.5" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="366" cy="59" rx="3.8" ry="5.4" fill="#fffdf5" />
+      </g>
+      <g class="fairy-bulb twinkle-a">
+        <circle cx="468" cy="52" r="24" fill="url(#grad-bulb-gold)" class="bulb-halo" />
+        <rect x="465.5" y="44.5" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="468" cy="53" rx="3.8" ry="5.5" fill="#ffebad" />
+      </g>
+      <g class="fairy-bulb twinkle-c">
+        <circle cx="566" cy="40" r="22" fill="url(#grad-bulb-ruby)" class="bulb-halo" />
+        <rect x="563.5" y="32.5" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="566" cy="41" rx="3.7" ry="5.2" fill="#ff96a0" />
+      </g>
+      <g class="fairy-bulb twinkle-b">
+        <circle cx="654" cy="27" r="21" fill="url(#grad-bulb-gold)" class="bulb-halo" />
+        <rect x="651.5" y="20" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="654" cy="28.5" rx="3.5" ry="5" fill="#fff4c8" />
+      </g>
+      <g class="fairy-bulb twinkle-d">
+        <circle cx="720" cy="24" r="22" fill="url(#grad-bulb-pearl)" class="bulb-halo" />
+        <path d="M720 14 L722.2 20.5 L728.6 22.8 L722.2 25 L720 31.5 L717.8 25 L711.4 22.8 L717.8 20.5 Z" fill="#fff2c6" />
+      </g>
+      <g class="fairy-bulb twinkle-a">
+        <circle cx="786" cy="27" r="21" fill="url(#grad-bulb-gold)" class="bulb-halo" />
+        <rect x="783.5" y="20" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="786" cy="28.5" rx="3.5" ry="5" fill="#fff4c8" />
+      </g>
+      <g class="fairy-bulb twinkle-d">
+        <circle cx="874" cy="40" r="22" fill="url(#grad-bulb-ruby)" class="bulb-halo" />
+        <rect x="871.5" y="32.5" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="874" cy="41" rx="3.7" ry="5.2" fill="#ff96a0" />
+      </g>
+      <g class="fairy-bulb twinkle-b">
+        <circle cx="972" cy="52" r="24" fill="url(#grad-bulb-gold)" class="bulb-halo" />
+        <rect x="969.5" y="44.5" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="972" cy="53" rx="3.8" ry="5.5" fill="#ffebad" />
+      </g>
+      <g class="fairy-bulb twinkle-c">
+        <circle cx="1074" cy="58" r="22" fill="url(#grad-bulb-pearl)" class="bulb-halo" />
+        <rect x="1071.5" y="50.5" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="1074" cy="59" rx="3.8" ry="5.4" fill="#fffdf5" />
+      </g>
+      <g class="fairy-bulb twinkle-a">
+        <circle cx="1172" cy="56" r="25" fill="url(#grad-bulb-gold)" class="bulb-halo" />
+        <rect x="1169.5" y="48.5" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="1172" cy="57" rx="4" ry="5.8" fill="#fff5cc" />
+      </g>
+      <g class="fairy-bulb twinkle-d">
+        <circle cx="1272" cy="46" r="24" fill="url(#grad-bulb-ruby)" class="bulb-halo" />
+        <rect x="1269.5" y="38.5" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="1272" cy="47" rx="3.8" ry="5.5" fill="#ff9ca6" />
+      </g>
+      <g class="fairy-bulb twinkle-b">
+        <circle cx="1368" cy="28" r="22" fill="url(#grad-bulb-gold)" class="bulb-halo" />
+        <rect x="1365.5" y="21" width="5" height="4" rx="1" fill="#8b6c3e" />
+        <ellipse cx="1368" cy="29.5" rx="3.8" ry="5.4" fill="#fff3c4" />
+      </g>
     </svg>
-    <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-      <line x1="23" y1="9" x2="17" y2="15"></line>
-      <line x1="17" y1="9" x2="23" y2="15"></line>
+  </div>
+
+  <!-- Distant Snowy Pine Forest, Warm Lit Cottage & Lush Fluffy Snowdrifts Horizon -->
+  <div class="winter-horizon" aria-hidden="true">
+    <svg class="winter-horizon-svg" viewBox="0 0 1440 200" preserveAspectRatio="xMidYMax slice">
+      <!-- Distant misty snowy hill -->
+      <path d="M0 150 Q260 108 560 144 T1120 130 T1440 140 L1440 200 L0 200 Z" fill="url(#grad-snow-back-hill)" />
+      <path d="M0 150 Q260 108 560 144 T1120 130 T1440 140" fill="none" stroke="rgba(235, 246, 255, 0.32)" stroke-width="1.4" />
+
+      <!-- Left pine tree silhouettes with snow-laden tips -->
+      <g fill="rgba(12, 32, 27, 0.9)">
+        <polygon points="78,66 44,164 112,164" />
+        <polygon points="134,90 106,166 162,166" />
+        <polygon points="188,110 166,170 210,170" />
+        <polygon points="246,124 228,174 264,174" />
+      </g>
+      <g fill="rgba(238, 246, 255, 0.64)">
+        <path d="M78,66 L64,102 Q72,97 78,101 Q84,97 92,102 Z" />
+        <path d="M134,90 L123,118 Q129,114 134,117 Q139,114 145,118 Z" />
+        <path d="M188,110 L179,131 Q184,128 188,130 Q192,128 197,131 Z" />
+      </g>
+
+      <!-- Right pine cluster & warm-lit Christmas cottage -->
+      <g fill="rgba(12, 32, 27, 0.9)">
+        <polygon points="1364,70 1330,164 1398,164" />
+        <polygon points="1308,94 1282,168 1334,168" />
+        <polygon points="1162,112 1140,168 1184,168" />
+      </g>
+      <g fill="rgba(238, 246, 255, 0.64)">
+        <path d="M1364,70 L1350,104 Q1358,99 1364,103 Q1370,99 1378,104 Z" />
+        <path d="M1308,94 L1298,120 Q1303,116 1308,119 Q1313,116 1318,120 Z" />
+      </g>
+
+      <!-- Miniature Christmas Parlour cottage silhouette on right hill -->
+      <g transform="translate(1204, 114)">
+        <circle cx="30" cy="30" r="46" fill="url(#grad-window-glow)" opacity="0.38" />
+        <rect x="44" y="5" width="7" height="16" rx="1" fill="#172420" />
+        <rect x="8" y="24" width="46" height="30" rx="1.5" fill="#1b181b" />
+        <polygon points="2,26 31,4 60,26" fill="#231c20" />
+        <!-- Thick fluffy snow roof cap -->
+        <path d="M0,26 Q16,13 31,3 Q46,13 62,26 Q47,21 31,11 Q15,21 0,26 Z" fill="#eef6ff" />
+        <rect x="16" y="32" width="11" height="11" rx="1.5" fill="#ffd984" />
+        <rect x="35" y="32" width="11" height="11" rx="1.5" fill="#ffcf70" />
+        <line x1="21.5" y1="32" x2="21.5" y2="43" stroke="#5c2d18" stroke-width="0.9" />
+        <line x1="16" y1="37.5" x2="27" y2="37.5" stroke="#5c2d18" stroke-width="0.9" />
+        <line x1="40.5" y1="32" x2="40.5" y2="43" stroke="#5c2d18" stroke-width="0.9" />
+        <line x1="35" y1="37.5" x2="46" y2="37.5" stroke="#5c2d18" stroke-width="0.9" />
+      </g>
+
+      <!-- Mid-ground soft moonlit snowbank -->
+      <path d="M0 166 C160 144 330 154 510 168 C700 182 880 150 1090 156 C1260 161 1360 148 1440 156 L1440 200 L0 200 Z" fill="url(#grad-snow-mid-drift)" opacity="0.92" />
+      <path d="M0 166 C160 144 330 154 510 168 C700 182 880 150 1090 156 C1260 161 1360 148 1440 156" fill="none" stroke="rgba(255, 255, 255, 0.86)" stroke-width="1.8" />
+
+      <!-- Foreground thick fluffy billowing snowdrift pillows (like Reference Image 2) -->
+      <path d="M0 179 C120 167 240 173 370 181 C510 189 650 173 800 179 C950 185 1110 168 1270 175 C1355 179 1405 172 1440 175 L1440 200 L0 200 Z" fill="url(#grad-snow-front-drift)" />
+      <path d="M0 179 C120 167 240 173 370 181 C510 189 650 173 800 179 C950 185 1110 168 1270 175 C1355 179 1405 172 1440 175" fill="none" stroke="#ffffff" stroke-width="2.2" />
+      <!-- Subtle warm golden reflection cast by cottage windows onto snow -->
+      <ellipse cx="1234" cy="176" rx="48" ry="8" fill="url(#grad-window-glow)" opacity="0.3" />
     </svg>
+  </div>
+
+  <!-- Top-Right Interactive Vintage Vinyl Turntable Player -->
+  <button
+    type="button"
+    id="vinylPlayer"
+    class="vinyl-player"
+    aria-pressed="false"
+    aria-label="播放黑胶圣诞音乐"
+    title="点击播放黑胶唱片"
+  >
+    <span class="vinyl-notes" aria-hidden="true">
+      <span class="vinyl-note n1">♪</span>
+      <span class="vinyl-note n2">♫</span>
+    </span>
+    <span class="vinyl-plinth" aria-hidden="true">
+      <!-- Platter & Spinning Black Vinyl Record -->
+      <span class="vinyl-platter">
+        <span class="vinyl-disc">
+          <svg viewBox="0 0 64 64" class="vinyl-disc-svg">
+            <circle cx="32" cy="32" r="30.5" fill="#121318" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+            <!-- Fine concentric vinyl grooves -->
+            <circle cx="32" cy="32" r="27" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.7" />
+            <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="0.65" />
+            <circle cx="32" cy="32" r="21" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.7" />
+            <circle cx="32" cy="32" r="18" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="0.65" />
+            <circle cx="32" cy="32" r="15" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="0.6" />
+            <!-- Subtle asymmetric groove glints so spinning motion reads effortlessly -->
+            <path d="M13 21 A22 22 0 0 1 25 11" fill="none" stroke="rgba(255, 240, 206, 0.24)" stroke-width="1.3" stroke-linecap="round" />
+            <path d="M51 43 A22 22 0 0 1 39 53" fill="none" stroke="rgba(255, 240, 206, 0.18)" stroke-width="1.1" stroke-linecap="round" />
+            <!-- Festive Crimson & Champagne-Gold Center Record Label -->
+            <circle cx="32" cy="32" r="11.4" fill="url(#grad-berry)" stroke="#f5d999" stroke-width="1.1" />
+            <path d="M25.2 28.5 A7.6 7.6 0 0 1 38.8 28.5" fill="none" stroke="rgba(255, 244, 214, 0.72)" stroke-width="1.1" stroke-linecap="round" />
+            <path d="M32 35.6 L32.9 37.8 L35.1 38.7 L32.9 39.6 L32 41.8 L31.1 39.6 L28.9 38.7 L31.1 37.8 Z" fill="#fff0c6" />
+            <!-- Brass Center Spindle Pin -->
+            <circle cx="32" cy="32" r="2.6" fill="#2b1714" stroke="#f2cf88" stroke-width="0.9" />
+          </svg>
+        </span>
+        <span class="vinyl-sheen"></span>
+      </span>
+
+      <!-- Articulated Antique-Brass Tonearm & Cartridge Headshell -->
+      <svg class="vinyl-arm-svg" viewBox="0 0 96 74">
+        <!-- Tonearm Rest Cradle Post (lower right) -->
+        <rect x="80.5" y="49" width="5.5" height="3.2" rx="1.4" fill="#9f783b" stroke="rgba(255,236,192,0.4)" stroke-width="0.5" />
+        <!-- Pivot Base -->
+        <circle cx="78" cy="18" r="8.2" fill="#2b1514" stroke="url(#grad-brass)" stroke-width="1.4" />
+        <circle cx="78" cy="18" r="4.4" fill="url(#grad-brass)" />
+        <!-- Rotating Tonearm Group (pivots cleanly around 78, 18) -->
+        <g class="vinyl-tonearm">
+          <!-- Counterweight -->
+          <rect x="75.4" y="8.2" width="5.2" height="5.6" rx="1.4" fill="url(#grad-brass)" stroke="#5c3d16" stroke-width="0.6" />
+          <!-- S-curved brass tonearm shaft -->
+          <path d="M78,18 C78,28 80.5,35 76.5,43 L69.5,52.5" fill="none" stroke="url(#grad-brass)" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M77.7,18 C77.7,28 80,35 76.1,43 L69.3,52.3" fill="none" stroke="rgba(255,252,238,0.68)" stroke-width="0.7" stroke-linecap="round" />
+          <!-- Vintage Crimson-Gold Cartridge Headshell (唱头) -->
+          <g transform="translate(68.2, 53.6) rotate(36)">
+            <rect x="-3.4" y="-5.2" width="6.8" height="10.4" rx="1.8" fill="#8f1927" stroke="#f5d593" stroke-width="0.95" />
+            <!-- Finger lift wire -->
+            <path d="M3.4,-1.5 L6.4,-3.2" stroke="#f5d593" stroke-width="1" stroke-linecap="round" />
+            <!-- Tiny ruby needle tip -->
+            <circle cx="0" cy="4.4" r="1.2" fill="#ffdf94" />
+          </g>
+        </g>
+        <!-- Pivot Center Cap Screw -->
+        <circle cx="78" cy="18" r="1.8" fill="#5e3e16" />
+      </svg>
+
+      <!-- Warm Status Indicator Jewel -->
+      <span class="vinyl-led"></span>
+    </span>
   </button>
 
   <main class="shell-main">
-    <!-- Stage 1: Vintage Velvet & Gold Wax-Seal Invitation -->
+    <!-- Stage 1: Luxury Christmas Crimson-Velvet & Gold Wax-Seal Invitation -->
     <section id="stageCover" class="stage-panel active" aria-label="平安夜邀请函">
-      <article id="invitationCard" class="invitation-card">
-        <div class="filigree-corners" aria-hidden="true">
-          <span class="fc-tl"></span>
-          <span class="fc-tr"></span>
-          <span class="fc-bl"></span>
-          <span class="fc-br"></span>
-        </div>
-
-        <p id="coverEyebrow" class="cover-eyebrow">CHRISTMAS EVE · PRIVATE INVITATION</p>
-        <h1 id="coverTitle" class="cover-title">冬夜来信</h1>
-        <div class="cover-rule" aria-hidden="true">✦</div>
-        <p id="coverSubtitle" class="cover-subtitle"></p>
-
-        <div class="wax-seal-wrap">
-          <button type="button" id="waxSealBtn" class="wax-seal-btn" aria-label="轻点蜡封启封来信">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 2.2l2.2 6.4 6.6 2.2-6.6 2.2-2.2 6.4-2.2-6.4-6.6-2.2 6.6-2.2L12 2.2z" />
-              <circle cx="12" cy="10.8" r="1.2" fill="#5c1620" />
+      <div class="snow-card-wrap snow-wrap-cover">
+        <svg class="card-snow-cap" viewBox="0 0 560 32" preserveAspectRatio="none" aria-hidden="true">
+          <use href="#sym-card-snow-cap" />
+        </svg>
+        <article id="invitationCard" class="invitation-card">
+          <div class="envelope-flap-lines" aria-hidden="true">
+            <svg viewBox="0 0 460 190" preserveAspectRatio="none">
+              <path d="M0,0 L230,152 L460,0" fill="rgba(255, 236, 200, 0.045)" stroke="rgba(244, 212, 148, 0.28)" stroke-width="1.2" />
+              <path d="M18,0 L230,138 L442,0" fill="none" stroke="rgba(244, 212, 148, 0.14)" stroke-width="1" stroke-dasharray="4 5" />
             </svg>
-          </button>
-          <span id="waxSealHint" class="wax-seal-hint">轻点蜡封 · 启封来信</span>
-        </div>
+          </div>
 
-        <p id="coverFooter" class="cover-footer"></p>
-      </article>
+          <svg class="card-holly holly-tl" viewBox="0 0 116 116" aria-hidden="true">
+            <use href="#sym-holly-corner" />
+          </svg>
+          <svg class="card-holly holly-tr" viewBox="0 0 116 116" aria-hidden="true">
+            <use href="#sym-holly-corner" />
+          </svg>
+
+          <div class="filigree-corners" aria-hidden="true">
+            <span class="fc-tl"></span>
+            <span class="fc-tr"></span>
+            <span class="fc-bl"></span>
+            <span class="fc-br"></span>
+          </div>
+
+          <p id="coverEyebrow" class="cover-eyebrow">CHRISTMAS EVE · PRIVATE INVITATION</p>
+          <h1 id="coverTitle" class="cover-title">冬夜来信</h1>
+          <div class="cover-rule" aria-hidden="true">
+            <span class="rule-line"></span>
+            <svg class="rule-star" viewBox="0 0 24 24">
+              <path d="M12 2.5 L14 9 L20.5 11 L14 13 L12 19.5 L10 13 L3.5 11 L10 9 Z" fill="currentColor" />
+            </svg>
+            <span class="rule-line"></span>
+          </div>
+          <p id="coverSubtitle" class="cover-subtitle"></p>
+
+          <div class="wax-seal-wrap">
+            <div class="satin-ribbon-band" aria-hidden="true"></div>
+            <button type="button" id="waxSealBtn" class="wax-seal-btn" aria-label="轻点蜡封启封来信">
+              <svg viewBox="0 0 40 40" aria-hidden="true">
+                <circle cx="20" cy="20" r="15.5" fill="none" stroke="currentColor" stroke-width="0.9" stroke-dasharray="1.8 2.4" opacity="0.62" />
+                <path d="M20 8 L22.6 17.3 L32 20 L22.6 22.7 L20 32 L17.4 22.7 L8 20 L17.4 17.3 Z" fill="currentColor" />
+                <path d="M20 12.7 L21.4 18.6 L27.3 20 L21.4 21.4 L20 27.3 L18.6 21.4 L12.7 20 L18.6 18.6 Z" fill="currentColor" opacity="0.72" transform="rotate(45 20 20)" />
+                <circle cx="20" cy="20" r="2.1" fill="#7c1622" />
+              </svg>
+            </button>
+            <span id="waxSealHint" class="wax-seal-hint">轻点蜡封 · 启封来信</span>
+          </div>
+
+          <p id="coverFooter" class="cover-footer"></p>
+        </article>
+      </div>
     </section>
 
-    <!-- Stage 2: Personal Memory Quiz Card -->
+    <!-- Stage 2: Luminous Warm-Cream Gilded Christmas Letter Quiz Card -->
     <section id="stageQuiz" class="stage-panel" aria-label="平安夜默契考验" aria-hidden="true">
-      <article class="quiz-card">
-        <header class="quiz-header">
-          <div class="quiz-meta-row">
-            <div class="quiz-eyebrow-group">
-              <span id="quizEyebrow" class="quiz-eyebrow">平安夜默契考验</span>
-              <span id="attemptBadge" class="attempt-badge" hidden>第 2 次挑战</span>
+      <div class="snow-card-wrap snow-wrap-quiz">
+        <svg class="card-snow-cap" viewBox="0 0 560 32" preserveAspectRatio="none" aria-hidden="true">
+          <use href="#sym-card-snow-cap" />
+        </svg>
+        <article class="quiz-card">
+          <div class="card-ribbon-trim" aria-hidden="true"></div>
+          <svg class="card-holly holly-tl quiz-holly" viewBox="0 0 116 116" aria-hidden="true">
+            <use href="#sym-holly-corner" />
+          </svg>
+          <svg class="card-holly holly-tr quiz-holly" viewBox="0 0 116 116" aria-hidden="true">
+            <use href="#sym-holly-corner" />
+          </svg>
+
+          <header class="quiz-header">
+            <div class="quiz-meta-row">
+              <div class="quiz-eyebrow-group">
+                <span class="quiz-eyebrow-icon" aria-hidden="true">✦</span>
+                <span id="quizEyebrow" class="quiz-eyebrow">平安夜默契考验</span>
+                <span id="attemptBadge" class="attempt-badge" hidden>第 2 次挑战</span>
+              </div>
+              <span id="quizCounter" class="quiz-counter">第 1 / 4 题</span>
             </div>
-            <span id="quizCounter" class="quiz-counter">第 1 / 4 题</span>
-          </div>
-          <div class="progress-track" aria-hidden="true">
-            <div id="progressFill" class="progress-fill"></div>
-          </div>
-        </header>
+            <div class="progress-track-wrap" aria-hidden="true">
+              <div class="progress-track">
+                <div id="progressFill" class="progress-fill"></div>
+              </div>
+              <div id="progressStarRail" class="progress-star-rail">
+                <span class="progress-star">✦</span>
+              </div>
+            </div>
+          </header>
 
-        <div class="quiz-body">
-          <div id="questionStage" class="question-stage">
-            <span id="questionTypeChip" class="question-type-chip">✦ 单选题</span>
-            <h2 id="questionPrompt" class="question-prompt"></h2>
-            <p id="questionNote" class="question-note"></p>
-            <div id="answerContainer"></div>
+          <div class="quiz-body">
+            <div id="questionStage" class="question-stage">
+              <span id="questionTypeChip" class="question-type-chip">✦ 单选题</span>
+              <h2 id="questionPrompt" class="question-prompt"></h2>
+              <p id="questionNote" class="question-note"></p>
+              <div id="answerContainer"></div>
 
-            <div id="hintSection" class="hint-section" hidden>
-              <button type="button" id="hintToggleBtn" class="hint-toggle-btn" aria-expanded="false">
-                ✦ 悄悄看提示
-              </button>
-              <div id="hintBox" class="hint-box" hidden></div>
+              <div id="hintSection" class="hint-section" hidden>
+                <button type="button" id="hintToggleBtn" class="hint-toggle-btn" aria-expanded="false">
+                  ✦ 悄悄看提示
+                </button>
+                <div id="hintBox" class="hint-box" hidden></div>
+              </div>
             </div>
           </div>
-        </div>
 
-        <footer class="quiz-footer">
-          <button type="button" id="prevBtn" class="btn btn-ghost">上一题</button>
-          <button type="button" id="nextBtn" class="btn btn-primary" disabled>下一题</button>
-        </footer>
-      </article>
+          <footer class="quiz-footer">
+            <button type="button" id="prevBtn" class="btn btn-ghost">上一题</button>
+            <button type="button" id="nextBtn" class="btn btn-primary" disabled>下一题</button>
+          </footer>
+        </article>
+      </div>
     </section>
 
-    <!-- Stage 3: Unified Verdict Ceremony -->
+    <!-- Stage 3: Unified Holiday Keepsake Verdict Ceremony -->
     <section id="stageVerdict" class="stage-panel" aria-label="核验结果" aria-hidden="true">
-      <article id="verdictCard" class="verdict-card">
-        <div id="verdictCrest" class="verdict-crest" aria-hidden="true">✦</div>
-        <span id="verdictBadge" class="verdict-badge">核验结果</span>
-        <p id="verdictScore" class="verdict-score"></p>
-        <h2 id="verdictTitle" class="verdict-title"></h2>
-        <p id="verdictMessage" class="verdict-message"></p>
-        <div id="verdictPasscodeBox" class="passcode-card" hidden>
-          <span id="verdictPasscodeLabel" class="passcode-label">茶几圣诞兑换盒 · 通关暗号</span>
-          <div class="passcode-row">
-            <code id="verdictPasscodeValue" class="passcode-code">SNOW2026</code>
-            <button type="button" id="copyPasscodeBtn" class="passcode-copy-btn">复制暗号</button>
+      <div class="snow-card-wrap snow-wrap-verdict">
+        <svg class="card-snow-cap" viewBox="0 0 560 32" preserveAspectRatio="none" aria-hidden="true">
+          <use href="#sym-card-snow-cap" />
+        </svg>
+        <article id="verdictCard" class="verdict-card">
+          <div class="card-ribbon-trim" aria-hidden="true"></div>
+          <svg class="card-holly holly-tl verdict-holly" viewBox="0 0 116 116" aria-hidden="true">
+            <use href="#sym-holly-corner" />
+          </svg>
+          <svg class="card-holly holly-tr verdict-holly" viewBox="0 0 116 116" aria-hidden="true">
+            <use href="#sym-holly-corner" />
+          </svg>
+
+          <div id="verdictCrest" class="verdict-crest" aria-hidden="true">✦</div>
+          <span id="verdictBadge" class="verdict-badge">核验结果</span>
+          <p id="verdictScore" class="verdict-score"></p>
+          <h2 id="verdictTitle" class="verdict-title"></h2>
+          <p id="verdictMessage" class="verdict-message"></p>
+          <div id="verdictPasscodeBox" class="passcode-card" hidden>
+            <span id="verdictPasscodeLabel" class="passcode-label">茶几圣诞兑换盒 · 通关暗号</span>
+            <div class="passcode-row">
+              <code id="verdictPasscodeValue" class="passcode-code">Merry-Christmas!</code>
+              <button type="button" id="copyPasscodeBtn" class="passcode-copy-btn">复制暗号</button>
+            </div>
+            <p id="verdictPasscodeTip" class="passcode-tip"></p>
           </div>
-          <p id="verdictPasscodeTip" class="passcode-tip"></p>
-        </div>
-        <button type="button" id="verdictActionBtn" class="btn btn-primary verdict-action"></button>
-      </article>
+          <button type="button" id="verdictActionBtn" class="btn btn-primary verdict-action"></button>
+        </article>
+      </div>
     </section>
   </main>
 
   <!-- Stage 4: Fullscreen Isolated 3D Scene Stage -->
+  <canvas id="sparkleCanvas" aria-hidden="true"></canvas>
   <div id="sceneStage" class="scene-stage" aria-label="圣诞 3D 场景"></div>
 
   <!-- Velvet Transition Curtain -->
@@ -136,7 +533,7 @@
     </div>
   </div>
 
-  <script src="./quiz-config.js?v=10"></script>
-  <script src="./assets/app.js?v=10"></script>
+  <script src="./quiz-config.js?v=11"></script>
+  <script src="./assets/app.js?v=11"></script>
 </body>
 </html>

@@ -264,7 +264,7 @@
     ctx.fillText(v.stampText || "兑现有效", 0, -2);
     ctx.font = '500 12px Georgia, serif';
     ctx.fillStyle = "rgba(252, 231, 191, 0.8)";
-    ctx.fillText("✦ 2026 ✦", 0, 19);
+    ctx.fillText("✦ 2027 ✦", 0, 19);
     ctx.restore();
 
     ctx.restore(); // End clip

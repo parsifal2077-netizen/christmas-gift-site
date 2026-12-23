@@ -7,8 +7,10 @@
     return;
   }
 
+  const SCENE_VERSION = "11";
+
   // ==========================================================================
-  // Gentle Procedural Web Audio (Zero External Audio Files)
+  // Gentle Procedural Web Audio (UI Chimes + Tactile Vinyl Needle SFX)
   // ==========================================================================
   const Sound = (() => {
     let ctx = null;
@@ -44,15 +46,79 @@
       osc.stop(now + duration + 0.02);
     }
 
+    function noiseBurst(duration, gainPeak, centerFreq, qVal, delay) {
+      const c = ensure();
+      if (!c) return;
+      const len = Math.max(1, Math.floor(c.sampleRate * duration));
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.exp((-i / len) * 3.8);
+      }
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const filt = c.createBiquadFilter();
+      filt.type = "bandpass";
+      filt.frequency.value = centerFreq || 1600;
+      filt.Q.value = qVal || 1.2;
+      const g = c.createGain();
+      const now = c.currentTime + (delay || 0);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gainPeak || 0.04, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      src.connect(filt);
+      filt.connect(g);
+      g.connect(c.destination);
+      src.start(now);
+      src.stop(now + duration + 0.02);
+    }
+
+    function filteredTone(freqStart, freqEnd, duration, delay, gainPeak, type, cutoffHz) {
+      const c = ensure();
+      if (!c) return;
+      const now = c.currentTime + (delay || 0);
+      const osc = c.createOscillator();
+      const filt = c.createBiquadFilter();
+      const gain = c.createGain();
+      osc.type = type || "sawtooth";
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd && freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+      }
+      filt.type = "lowpass";
+      filt.frequency.setValueAtTime(cutoffHz || 1050, now);
+      filt.Q.value = 0.85;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainPeak || 0.12, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(filt);
+      filt.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.03);
+    }
+
+    function popperPop(delay, intensity) {
+      const k = intensity == null ? 1 : intensity;
+      // Party popper pressure "POP!" + crisp paper confetti burst
+      filteredTone(190, 44, 0.085, delay, 0.24 * k, "sine", 700);
+      noiseBurst(0.105, 0.16 * k, 2350, 0.9, delay);
+      noiseBurst(0.145, 0.065 * k, 4600, 1.35, (delay || 0) + 0.025);
+    }
+
     return {
       isMuted: () => muted,
-      toggleMute() {
-        muted = !muted;
-        if (!muted) this.click();
-        return muted;
-      },
       click() {
         tone(680, 0.08, 0, 0.045, "triangle");
+      },
+      needleDrop() {
+        // Subtle warm mechanical thump + vinyl groove touch brush
+        tone(118, 0.065, 0.08, 0.055, "triangle");
+        noiseBurst(0.11, 0.045, 1900, 1.1, 0.075);
+      },
+      needleLift() {
+        tone(220, 0.055, 0, 0.032, "sine");
+        noiseBurst(0.05, 0.022, 2400, 1.4, 0);
       },
       unseal() {
         // Warm wax-pop + celesta triad
@@ -63,46 +129,201 @@
         tone(1046.5, 0.9, 0.34, 0.055, "sine");
       },
       pass() {
-        const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
-        notes.forEach((n, i) => tone(n, 0.75, i * 0.09, 0.07, "sine"));
+        // Party poppers (2 volleys) + bright, upbeat major victory fanfare
+        popperPop(0, 1.0);
+        popperPop(0.3, 0.78);
+
+        const arp = [
+          { f: 523.25, t: 0.04, d: 0.28, g: 0.145 }, // C5
+          { f: 659.25, t: 0.12, d: 0.3, g: 0.15 },   // E5
+          { f: 783.99, t: 0.2, d: 0.36, g: 0.16 }    // G5
+        ];
+        arp.forEach((n) => {
+          tone(n.f, n.d, n.t, n.g, "triangle");
+          tone(n.f * 2, n.d * 0.75, n.t, n.g * 0.26, "sine");
+        });
+
+        // Sparkling resolution chord (C6 + warm E5/G5 + high E6 bell glint)
+        tone(1046.5, 0.92, 0.29, 0.175, "triangle");
+        tone(2093.0, 0.65, 0.29, 0.048, "sine");
+        tone(659.25, 0.78, 0.29, 0.085, "sine");
+        tone(783.99, 0.82, 0.29, 0.085, "sine");
+        tone(1318.51, 0.68, 0.37, 0.078, "sine");
       },
       fail() {
-        // Playful cheeky descending motif
-        tone(440, 0.26, 0, 0.065, "triangle");
-        tone(392, 0.28, 0.16, 0.065, "triangle");
-        tone(329.63, 0.42, 0.34, 0.07, "triangle");
+        // Clear, unmistakable two-step descending error prompt buzzer
+        filteredTone(342, 316, 0.165, 0, 0.155, "sawtooth", 1080);
+        filteredTone(342, 316, 0.165, 0, 0.105, "triangle", 1400);
+        filteredTone(244, 230, 0.15, 0, 0.045, "square", 680);
+
+        filteredTone(248, 212, 0.36, 0.19, 0.175, "sawtooth", 920);
+        filteredTone(248, 212, 0.36, 0.19, 0.115, "triangle", 1250);
+        filteredTone(176, 152, 0.34, 0.19, 0.055, "square", 560);
       }
     };
   })();
 
   // ==========================================================================
-  // Ambient Winter Snow & Golden Ember Canvas (Pauses while 3D scene is open)
+  // Ambient Winter Snowflakes, Fairy Bokeh & Stardust Canvas
+  // (Pauses cleanly while 3D scene is open)
   // ==========================================================================
   const SnowStage = (() => {
     const canvas = document.getElementById("snowCanvas");
     const ctx = canvas ? canvas.getContext("2d") : null;
+    const fxCanvas = document.getElementById("sparkleCanvas");
+    const fxCtx = fxCanvas ? fxCanvas.getContext("2d") : null;
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let rafId = null;
     let running = false;
     let width = 0;
     let height = 0;
+    let bokehs = [];
+    let flakes = [];
     let particles = [];
+    let bursts = [];
+    let confettis = [];
+    let confettiTimers = [];
+
+    const CONFETTI_COLORS = [
+      ["#ffe28a", "#d9a536"], // champagne gold foil
+      ["#ff5c72", "#b81d33"], // festive crimson
+      ["#43c685", "#1f7a4d"], // pine emerald
+      ["#fff6df", "#e6d2a8"], // ivory pearl
+      ["#ffaa64", "#d96d2b"], // warm mandarin gold
+      ["#84d2ff", "#3e8ec4"]  // winter frost sparkle
+    ];
+
+    function clearConfettiTimers() {
+      for (let i = 0; i < confettiTimers.length; i++) {
+        clearTimeout(confettiTimers[i]);
+      }
+      confettiTimers = [];
+    }
+
+    function spawnConfettiVolley(originX, originY, baseAngle, spreadRad, count, powerScale) {
+      const baseSpeed = Math.max(height, 600) * (powerScale || 1.25);
+      for (let i = 0; i < count; i++) {
+        const angle = baseAngle + (Math.random() - 0.5) * spreadRad;
+        const speed = baseSpeed * (0.58 + Math.random() * 0.74);
+        const roll = Math.random();
+        const shape = roll < 0.54 ? "rect" : roll < 0.8 ? "ribbon" : "circle";
+        const pair = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+        confettis.push({
+          x: originX + (Math.random() - 0.5) * 26,
+          y: originY + (Math.random() - 0.5) * 18,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          w: shape === "ribbon" ? 14 + Math.random() * 9 : shape === "rect" ? 7.5 + Math.random() * 6 : 3.4 + Math.random() * 2.2,
+          h: shape === "ribbon" ? 3.2 + Math.random() * 1.4 : shape === "rect" ? 4.2 + Math.random() * 3.2 : 3.4 + Math.random() * 2.2,
+          shape,
+          frontCol: pair[0],
+          backCol: pair[1],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 9.5,
+          tilt: Math.random() * Math.PI * 2,
+          vtilt: (Math.random() > 0.5 ? 1 : -1) * (5.5 + Math.random() * 6.5),
+          swayPhase: Math.random() * Math.PI * 2,
+          swaySpeed: 2.6 + Math.random() * 2.8,
+          swayAmp: 26 + Math.random() * 44,
+          termVy: 115 + Math.random() * 88,
+          age: 0,
+          life: 3.3 + Math.random() * 1.5
+        });
+      }
+    }
+
+    const BOKEH_COLORS = [
+      [255, 214, 130], // warm fairy gold
+      [255, 174, 152], // soft rose gold
+      [226, 72, 88],   // ruby berry glow
+      [255, 242, 206]  // champagne pearl
+    ];
 
     function seed() {
-      const count = Math.min(82, Math.max(36, Math.round((width * height) / 18000)));
-      particles = Array.from({ length: count }, (_, i) => {
-        const isGold = i % 5 === 0;
+      const area = width * height;
+      const bokehCount = Math.min(14, Math.max(7, Math.round(area / 120000)));
+      bokehs = Array.from({ length: bokehCount }, (_, i) => {
+        const col = BOKEH_COLORS[i % BOKEH_COLORS.length];
         return {
           x: Math.random() * width,
           y: Math.random() * height,
-          r: isGold ? 1.2 + Math.random() * 2.1 : 0.8 + Math.random() * 2.0,
-          vy: isGold ? 6 + Math.random() * 10 : 12 + Math.random() * 24,
-          vx: (Math.random() - 0.5) * 10,
+          r: 26 + Math.random() * 44,
+          vx: (Math.random() - 0.5) * 6,
+          vy: -3 - Math.random() * 6,
           phase: Math.random() * Math.PI * 2,
-          alpha: isGold ? 0.22 + Math.random() * 0.32 : 0.18 + Math.random() * 0.4,
-          gold: isGold
+          speed: 0.45 + Math.random() * 0.5,
+          baseAlpha: 0.045 + Math.random() * 0.075,
+          col
         };
       });
+
+      const flakeCount = Math.min(22, Math.max(10, Math.round(area / 68000)));
+      flakes = Array.from({ length: flakeCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: 4.5 + Math.random() * 6.2,
+        vy: 14 + Math.random() * 20,
+        vx: (Math.random() - 0.5) * 12,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.75,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.24 + Math.random() * 0.34
+      }));
+
+      const count = Math.min(76, Math.max(38, Math.round(area / 19000)));
+      particles = Array.from({ length: count }, (_, i) => {
+        const isStar = i % 4 === 0;
+        return {
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: isStar ? 1.8 + Math.random() * 2.4 : 0.9 + Math.random() * 2.1,
+          vy: isStar ? 7 + Math.random() * 11 : 14 + Math.random() * 26,
+          vx: (Math.random() - 0.5) * 11,
+          phase: Math.random() * Math.PI * 2,
+          twinkleSpeed: 1.6 + Math.random() * 2.2,
+          alpha: isStar ? 0.32 + Math.random() * 0.44 : 0.22 + Math.random() * 0.44,
+          star: isStar
+        };
+      });
+    }
+
+    function drawSnowflake(x, y, r, rot, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.strokeStyle = `rgba(255, 250, 240, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = r > 7 ? 1.15 : 0.95;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(ca * r, sa * r);
+        // Delicate crystalline side branches
+        const bx = ca * r * 0.6;
+        const by = sa * r * 0.6;
+        const br = r * 0.32;
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(a + 0.62) * br, by + Math.sin(a + 0.62) * br);
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(a - 0.62) * br, by + Math.sin(a - 0.62) * br);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawFourPointStar(targetCtx, x, y, r, color) {
+      targetCtx.fillStyle = color;
+      targetCtx.beginPath();
+      targetCtx.moveTo(x, y - r);
+      targetCtx.quadraticCurveTo(x + r * 0.16, y - r * 0.16, x + r, y);
+      targetCtx.quadraticCurveTo(x + r * 0.16, y + r * 0.16, x, y + r);
+      targetCtx.quadraticCurveTo(x - r * 0.16, y + r * 0.16, x - r, y);
+      targetCtx.quadraticCurveTo(x - r * 0.16, y - r * 0.16, x, y - r);
+      targetCtx.closePath();
+      targetCtx.fill();
     }
 
     function resize() {
@@ -113,6 +334,11 @@
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (fxCanvas && fxCtx) {
+        fxCanvas.width = Math.round(width * dpr);
+        fxCanvas.height = Math.round(height * dpr);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
       if (particles.length === 0) seed();
       if (reduced) drawFrame(0);
     }
@@ -121,12 +347,39 @@
     function drawFrame(dt) {
       if (!ctx) return;
       ctx.clearRect(0, 0, width, height);
+
+      // 1. Soft warm fairy-light bokeh orbs in deep background
+      for (let i = 0; i < bokehs.length; i++) {
+        const b = bokehs[i];
+        if (dt > 0) {
+          b.phase += dt * b.speed;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (b.y < -b.r) {
+            b.y = height + b.r;
+            b.x = Math.random() * width;
+          }
+          if (b.x < -b.r) b.x = width + b.r;
+          if (b.x > width + b.r) b.x = -b.r;
+        }
+        const a = b.baseAlpha * (0.68 + 0.32 * Math.sin(b.phase));
+        const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+        grad.addColorStop(0, `rgba(${b.col[0]}, ${b.col[1]}, ${b.col[2]}, ${(a * 1.45).toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(${b.col[0]}, ${b.col[1]}, ${b.col[2]}, ${(a * 0.52).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${b.col[0]}, ${b.col[1]}, ${b.col[2]}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Drifting snow flecks & twinkling champagne-gold stardust
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         if (dt > 0) {
-          p.phase += dt * 0.9;
+          p.phase += dt * p.twinkleSpeed;
           p.y += p.vy * dt;
-          p.x += (p.vx + Math.sin(p.phase) * 9) * dt;
+          p.x += (p.vx + Math.sin(p.phase * 0.55) * 9) * dt;
           if (p.y > height + 10) {
             p.y = -10;
             p.x = Math.random() * width;
@@ -134,12 +387,111 @@
           if (p.x < -12) p.x = width + 12;
           if (p.x > width + 12) p.x = -12;
         }
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.gold
-          ? `rgba(240, 206, 138, ${p.alpha.toFixed(3)})`
-          : `rgba(247, 243, 235, ${p.alpha.toFixed(3)})`;
-        ctx.fill();
+        if (p.star) {
+          const twinkle = p.alpha * (0.52 + 0.48 * Math.sin(p.phase));
+          drawFourPointStar(ctx, p.x, p.y, p.r * 1.65, `rgba(250, 222, 152, ${twinkle.toFixed(3)})`);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 250, 242, ${p.alpha.toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+
+      // 3. Delicate rotating 6-point crystalline snowflakes
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        if (dt > 0) {
+          f.phase += dt * 0.75;
+          f.rot += f.vrot * dt;
+          f.y += f.vy * dt;
+          f.x += (f.vx + Math.sin(f.phase) * 14) * dt;
+          if (f.y > height + f.r * 2) {
+            f.y = -f.r * 2;
+            f.x = Math.random() * width;
+          }
+          if (f.x < -f.r * 2) f.x = width + f.r * 2;
+          if (f.x > width + f.r * 2) f.x = -f.r * 2;
+        }
+        drawSnowflake(f.x, f.y, f.r, f.rot, f.alpha);
+      }
+
+      // 4. Foreground celebratory champagne-gold & holly-berry sparkle bursts + party-popper confetti
+      const sparkCtx = fxCtx || ctx;
+      if (fxCtx) fxCtx.clearRect(0, 0, width, height);
+      if (confettis.length > 0 && sparkCtx) {
+        for (let i = confettis.length - 1; i >= 0; i--) {
+          const c = confettis[i];
+          if (dt > 0) {
+            c.age += dt;
+            if (c.age >= c.life || c.y > height + 44) {
+              confettis.splice(i, 1);
+              continue;
+            }
+            // Fast muzzle burst decelerates into floating paper flutter
+            c.vx *= Math.pow(0.25, dt);
+            if (c.vy < 0) {
+              c.vy = c.vy * Math.pow(0.26, dt) + 520 * dt;
+            } else {
+              c.vy += (c.termVy - c.vy) * Math.min(1, dt * 3.0);
+            }
+            c.swayPhase += c.swaySpeed * dt;
+            c.x += (c.vx + Math.sin(c.swayPhase) * c.swayAmp) * dt;
+            c.y += c.vy * dt;
+            c.rot += c.vrot * dt;
+            c.tilt += c.vtilt * dt;
+          }
+          const fadeStart = c.life - 0.68;
+          const alpha = c.age > fadeStart ? Math.max(0, 1 - (c.age - fadeStart) / 0.68) : 1;
+          const cosTilt = Math.cos(c.tilt);
+          const flipScale = Math.max(0.14, Math.abs(cosTilt));
+          sparkCtx.save();
+          sparkCtx.globalAlpha = alpha;
+          sparkCtx.translate(c.x, c.y);
+          sparkCtx.rotate(c.rot);
+          sparkCtx.fillStyle = cosTilt >= 0 ? c.frontCol : c.backCol;
+          if (c.shape === "circle") {
+            sparkCtx.scale(1, flipScale);
+            sparkCtx.beginPath();
+            sparkCtx.arc(0, 0, c.w, 0, Math.PI * 2);
+            sparkCtx.fill();
+          } else if (c.shape === "ribbon") {
+            sparkCtx.scale(1, flipScale);
+            sparkCtx.beginPath();
+            const hw = c.w * 0.5;
+            const hh = c.h * 0.5;
+            sparkCtx.moveTo(-hw, -hh);
+            sparkCtx.quadraticCurveTo(0, -hh * 2.4, hw, -hh);
+            sparkCtx.lineTo(hw, hh);
+            sparkCtx.quadraticCurveTo(0, -hh * 0.4, -hw, hh);
+            sparkCtx.closePath();
+            sparkCtx.fill();
+          } else {
+            sparkCtx.scale(1, flipScale);
+            sparkCtx.fillRect(-c.w * 0.5, -c.h * 0.5, c.w, c.h);
+          }
+          sparkCtx.restore();
+        }
+      }
+      if (bursts.length > 0 && sparkCtx) {
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const s = bursts[i];
+          if (dt > 0) {
+            s.age += dt;
+            if (s.age >= s.life) {
+              bursts.splice(i, 1);
+              continue;
+            }
+            s.vx *= Math.pow(0.24, dt);
+            s.vy = s.vy * Math.pow(0.32, dt) + s.gravity * dt;
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+          }
+          const t = s.age / s.life;
+          const a = Math.max(0, (1 - t) * (1 - t * 0.45));
+          const size = s.r * (1 - t * 0.35);
+          drawFourPointStar(sparkCtx, s.x, s.y, size, `rgba(${s.col[0]}, ${s.col[1]}, ${s.col[2]}, ${a.toFixed(3)})`);
+        }
       }
     }
 
@@ -168,9 +520,58 @@
       },
       stop() {
         running = false;
+        clearConfettiTimers();
+        bursts = [];
+        confettis = [];
+        if (fxCtx) fxCtx.clearRect(0, 0, width, height);
         if (rafId) {
           cancelAnimationFrame(rafId);
           rafId = null;
+        }
+      },
+      confettiCannon() {
+        if (!ctx || reduced || !running) return;
+        clearConfettiTimers();
+        const isNarrow = width < 640;
+        const volley1Count = isNarrow ? 42 : 62;
+        const volley2Count = isNarrow ? 28 : 42;
+        const angleLeft = isNarrow ? -Math.PI * 0.42 : -Math.PI * 0.34;
+        const angleRight = -Math.PI - angleLeft;
+        const spread1 = isNarrow ? 0.48 : 0.64;
+        const spread2 = isNarrow ? 0.58 : 0.76;
+
+        // Volley 1: twin bottom-corner party-popper cannons firing high inward & upward
+        spawnConfettiVolley(width * 0.04, height * 0.92, angleLeft, spread1, volley1Count, isNarrow ? 1.65 : 1.88);
+        spawnConfettiVolley(width * 0.96, height * 0.92, angleRight, spread1, volley1Count, isNarrow ? 1.65 : 1.88);
+
+        // Volley 2: follow-up celebratory pop synced with Sound.pass() second popper at +300ms
+        confettiTimers.push(setTimeout(() => {
+          if (!running) return;
+          spawnConfettiVolley(width * 0.12, height * 0.78, angleLeft - 0.05, spread2, volley2Count, isNarrow ? 1.38 : 1.56);
+          spawnConfettiVolley(width * 0.88, height * 0.78, angleRight + 0.05, spread2, volley2Count, isNarrow ? 1.38 : 1.56);
+        }, 300));
+      },
+      burst(x, y, mode) {
+        if (!ctx || reduced || !running) return;
+        const count = mode === "celebrate" ? 30 : mode === "unseal" ? 22 : 9;
+        const spread = mode === "celebrate" ? 210 : mode === "unseal" ? 170 : 95;
+        const palette = mode === "celebrate"
+          ? [[255, 232, 162], [255, 196, 98], [244, 114, 128], [255, 252, 240]]
+          : [[255, 234, 168], [246, 198, 108], [255, 250, 238]];
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+          const speed = spread * (0.45 + Math.random() * 0.72);
+          bursts.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - (mode === "celebrate" ? 55 : 22),
+            gravity: mode === "celebrate" ? 130 : 85,
+            r: (mode === "spark" ? 2.8 : 3.6) + Math.random() * 3.4,
+            age: 0,
+            life: (mode === "spark" ? 0.52 : 0.92) + Math.random() * 0.36,
+            col: palette[i % palette.length]
+          });
         }
       }
     };
@@ -180,10 +581,11 @@
   // DOM References
   // ==========================================================================
   const el = {
-    soundToggle: document.getElementById("soundToggle"),
+    vinylPlayer: document.getElementById("vinylPlayer"),
     stageCover: document.getElementById("stageCover"),
     stageQuiz: document.getElementById("stageQuiz"),
     stageVerdict: document.getElementById("stageVerdict"),
+    coverSnowWrap: document.querySelector(".snow-wrap-cover"),
     invitationCard: document.getElementById("invitationCard"),
     coverEyebrow: document.getElementById("coverEyebrow"),
     coverTitle: document.getElementById("coverTitle"),
@@ -195,6 +597,7 @@
     attemptBadge: document.getElementById("attemptBadge"),
     quizCounter: document.getElementById("quizCounter"),
     progressFill: document.getElementById("progressFill"),
+    progressStarRail: document.getElementById("progressStarRail"),
     questionStage: document.getElementById("questionStage"),
     questionTypeChip: document.getElementById("questionTypeChip"),
     questionPrompt: document.getElementById("questionPrompt"),
@@ -315,6 +718,229 @@
   })();
 
   // ==========================================================================
+  // Vintage Vinyl Turntable BGM Controller (assets/quiz-bgm.mp3)
+  // ==========================================================================
+  const VinylPlayer = (() => {
+    const TARGET_VOL = 0.34;
+    const audio = new Audio(`./assets/quiz-bgm.mp3?v=${SCENE_VERSION}`);
+    audio.loop = true;
+    audio.preload = "auto";
+    audio.volume = 0;
+
+    let isPlaying = false;
+    let userPaused = false;
+    let fadeRaf = null;
+    let unlockArmed = false;
+
+    function cancelFade() {
+      if (fadeRaf) {
+        cancelAnimationFrame(fadeRaf);
+        fadeRaf = null;
+      }
+    }
+
+    function disarmUnlock() {
+      if (!unlockArmed) return;
+      unlockArmed = false;
+      window.removeEventListener("pointerdown", onFirstGesture, true);
+      window.removeEventListener("touchstart", onFirstGesture, true);
+      window.removeEventListener("keydown", onFirstGesture, true);
+    }
+
+    function onFirstGesture(e) {
+      if (userPaused || isPlaying || state.stage === "scene") {
+        disarmUnlock();
+        return;
+      }
+      const target = e && e.target;
+      if (target && target.closest) {
+        // Let direct clicks on the turntable or scene-jump debug bar handle themselves cleanly
+        if (target.closest("#vinylPlayer") || target.closest("#debugBar")) return;
+      }
+      disarmUnlock();
+      play(false, 760);
+    }
+
+    function armUnlock() {
+      if (unlockArmed || userPaused || isPlaying) return;
+      unlockArmed = true;
+      window.addEventListener("pointerdown", onFirstGesture, { capture: true, passive: true });
+      window.addEventListener("touchstart", onFirstGesture, { capture: true, passive: true });
+      window.addEventListener("keydown", onFirstGesture, { capture: true });
+    }
+
+    function rampVolume(from, to, durationMs, onDone) {
+      cancelFade();
+      const start = performance.now();
+      const fadingOut = to < from;
+      const step = (now) => {
+        const p = Math.min(1, (now - start) / Math.max(1, durationMs));
+        const vol = fadingOut
+          ? to + (from - to) * Math.pow(1 - p, 1.85)
+          : from + (to - from) * (p * p * (3 - 2 * p));
+        try {
+          audio.volume = Math.max(0, Math.min(1, vol));
+        } catch (_) {}
+        if (p < 1) {
+          fadeRaf = requestAnimationFrame(step);
+        } else {
+          fadeRaf = null;
+          if (onDone) onDone();
+        }
+      };
+      fadeRaf = requestAnimationFrame(step);
+    }
+
+    function syncUi() {
+      if (!el.vinylPlayer) return;
+      el.vinylPlayer.classList.toggle("is-playing", isPlaying);
+      el.vinylPlayer.setAttribute("aria-pressed", isPlaying ? "true" : "false");
+      el.vinylPlayer.setAttribute("aria-label", isPlaying ? "暂停黑胶圣诞音乐" : "播放黑胶圣诞音乐");
+      el.vinylPlayer.setAttribute("title", isPlaying ? "点击抬起唱头 · 暂停黑胶音乐" : "点击放下唱头 · 播放黑胶音乐");
+    }
+
+    function play(withNeedleSfx, fadeMs) {
+      if (isPlaying) return;
+      disarmUnlock();
+      isPlaying = true;
+      syncUi();
+      if (withNeedleSfx) Sound.needleDrop();
+      cancelFade();
+      try {
+        const startVol = audio.paused ? 0.001 : Math.max(0.001, audio.volume);
+        audio.volume = startVol;
+        const p = audio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            if (!isPlaying) return;
+            rampVolume(audio.volume || startVol, TARGET_VOL, fadeMs || 720);
+          }).catch(() => {
+            isPlaying = false;
+            syncUi();
+            if (!userPaused && state.stage !== "scene") armUnlock();
+          });
+        } else {
+          rampVolume(startVol, TARGET_VOL, fadeMs || 720);
+        }
+      } catch (_) {
+        isPlaying = false;
+        syncUi();
+        if (!userPaused && state.stage !== "scene") armUnlock();
+      }
+    }
+
+    function autoStartOnLoad() {
+      if (userPaused || isPlaying || state.stage === "scene") return;
+      cancelFade();
+      try {
+        audio.volume = 0.001;
+        const p = audio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            if (userPaused || state.stage === "scene") {
+              try { audio.pause(); } catch (_) {}
+              return;
+            }
+            disarmUnlock();
+            isPlaying = true;
+            syncUi();
+            rampVolume(0.001, TARGET_VOL, 960);
+          }).catch(() => {
+            // Browser autoplay policy blocked before first gesture — unlock on first tap/click anywhere
+            isPlaying = false;
+            syncUi();
+            armUnlock();
+          });
+        } else {
+          disarmUnlock();
+          isPlaying = true;
+          syncUi();
+          rampVolume(0.001, TARGET_VOL, 960);
+        }
+      } catch (_) {
+        isPlaying = false;
+        syncUi();
+        armUnlock();
+      }
+    }
+
+    function stop(withNeedleSfx, fadeMs) {
+      disarmUnlock();
+      const wasPlaying = isPlaying;
+      isPlaying = false;
+      syncUi();
+      if (withNeedleSfx && wasPlaying) Sound.needleLift();
+      if (!wasPlaying && audio.paused) {
+        cancelFade();
+        return;
+      }
+      const startVol = audio.volume || 0;
+      rampVolume(startVol, 0, fadeMs || 260, () => {
+        if (!isPlaying) {
+          try {
+            audio.pause();
+          } catch (_) {}
+        }
+      });
+    }
+
+    function toggleByUser() {
+      if (isPlaying) {
+        userPaused = true;
+        stop(true, 260);
+      } else {
+        userPaused = false;
+        play(true, 680);
+      }
+    }
+
+    function startForQuiz() {
+      if (userPaused || isPlaying) return;
+      play(false, 900);
+    }
+
+    function suspendForScene() {
+      stop(false, 6000);
+    }
+
+    function resumeAfterScene() {
+      if (userPaused) return;
+      play(true, 760);
+    }
+
+    function resetForCover() {
+      userPaused = false;
+      try {
+        audio.currentTime = 0;
+      } catch (_) {}
+      if (!isPlaying) {
+        play(false, 760);
+      }
+    }
+
+    document.addEventListener("WeixinJSBridgeReady", () => {
+      autoStartOnLoad();
+    }, { once: true });
+
+    window.addEventListener("pagehide", () => {
+      disarmUnlock();
+      cancelFade();
+      try { audio.pause(); } catch (_) {}
+    });
+
+    syncUi();
+    return {
+      autoStartOnLoad,
+      toggleByUser,
+      startForQuiz,
+      suspendForScene,
+      resumeAfterScene,
+      resetForCover,
+      isPlaying: () => isPlaying
+    };
+  })();
+
+  // ==========================================================================
   // Quiz State
   // ==========================================================================
   const totalQuestions = CFG.questions.length;
@@ -327,6 +953,7 @@
     currentIndex: 0,
     answers: new Array(totalQuestions).fill(null),
     lastPassed: false,
+    directRetry: false,
     isTransitioning: false
   };
 
@@ -425,14 +1052,24 @@
     el.nextBtn.disabled = !isQuestionAnswered(state.currentIndex);
   }
 
-  function renderQuestion(animateSwitch) {
+  let questionSwitchTimer = null;
+
+  function renderQuestion(direction) {
     const q = CFG.questions[state.currentIndex];
     const ui = CFG.quizUi || {};
+
+    if (questionSwitchTimer) {
+      clearTimeout(questionSwitchTimer);
+      questionSwitchTimer = null;
+    }
 
     const paint = () => {
       el.quizCounter.textContent = `第 ${state.currentIndex + 1} / ${totalQuestions} 题`;
       const ratio = (state.currentIndex + 1) / totalQuestions;
       el.progressFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      if (el.progressStarRail) {
+        el.progressStarRail.style.transform = `translate3d(${((ratio - 1) * 100).toFixed(3)}%, 0, 0)`;
+      }
 
       if (state.attempt >= 2) {
         el.attemptBadge.textContent = `第 ${state.attempt} 次挑战`;
@@ -529,6 +1166,8 @@
           btn.append(idxSpan, textSpan, checkSvg);
           btn.addEventListener("click", () => {
             Sound.click();
+            const rect = idxSpan.getBoundingClientRect();
+            SnowStage.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, "spark");
             state.answers[state.currentIndex] = optIdx;
             list.querySelectorAll(".option-btn").forEach((other, j) => {
               const active = j === optIdx;
@@ -555,16 +1194,32 @@
       updateFooterButtons();
     };
 
-    if (!animateSwitch) {
+    el.questionStage.classList.remove(
+      "switching-out-next",
+      "switching-in-next",
+      "switching-out-prev",
+      "switching-in-prev"
+    );
+
+    if (!direction) {
       paint();
       return;
     }
 
-    el.questionStage.classList.add("switching");
-    setTimeout(() => {
+    const isPrev = direction === -1 || direction === "prev";
+    const outCls = isPrev ? "switching-out-prev" : "switching-out-next";
+    const inCls = isPrev ? "switching-in-prev" : "switching-in-next";
+
+    el.questionStage.classList.add(outCls);
+    questionSwitchTimer = setTimeout(() => {
+      questionSwitchTimer = null;
       paint();
+      el.questionStage.classList.remove(outCls);
+      el.questionStage.classList.add(inCls);
+      // Force layout read so the directional entry offset snaps before sliding cleanly to 0
+      void el.questionStage.offsetWidth;
       requestAnimationFrame(() => {
-        el.questionStage.classList.remove("switching");
+        el.questionStage.classList.remove(inCls);
       });
     }, 150);
   }
@@ -578,9 +1233,20 @@
       if (isQuestionCorrect(i)) score++;
     }
     const passed = score >= passScore;
+    const isRetryFail = !passed && state.attempt >= 2;
     state.lastPassed = passed;
+    state.directRetry = isRetryFail;
 
-    const branchCfg = passed ? (CFG.verdict && CFG.verdict.pass) : (CFG.verdict && CFG.verdict.fail);
+    const branchCfg = passed
+      ? (CFG.verdict && CFG.verdict.pass)
+      : isRetryFail
+        ? ((CFG.verdict && CFG.verdict.retryFail) || {
+            badge: "默契核验未通过",
+            title: "差一点点就能推开门啦",
+            message: "本次答对 {score} / {total} 题（需答对 {passScore} 题才能进屋）。\n每道题下面都可以点「悄悄看提示」，再答一遍就能顺利进屋啦。",
+            buttonText: "再答一遍"
+          })
+        : (CFG.verdict && CFG.verdict.fail);
     const vars = { score, total: totalQuestions, passScore };
 
     el.verdictCard.classList.toggle("verdict-pass", passed);
@@ -590,7 +1256,8 @@
     el.verdictScore.textContent = `答对 ${score} / ${totalQuestions} 题`;
     el.verdictTitle.textContent = formatTemplate(branchCfg && branchCfg.title, vars);
     el.verdictMessage.textContent = formatTemplate(branchCfg && branchCfg.message, vars);
-    el.verdictActionBtn.textContent = (branchCfg && branchCfg.buttonText) || (passed ? "进入圣诞小屋" : "前往圣诞树");
+    el.verdictActionBtn.textContent =
+      (branchCfg && branchCfg.buttonText) || (passed ? "进入圣诞小屋" : isRetryFail ? "再答一遍" : "前往圣诞树");
     el.verdictActionBtn.classList.toggle("btn-primary", passed);
     el.verdictActionBtn.classList.toggle("btn-crimson", !passed);
 
@@ -609,14 +1276,19 @@
 
     if (passed) {
       Sound.pass();
+      SnowStage.confettiCannon();
+      setTimeout(() => {
+        const rect = el.verdictCard ? el.verdictCard.getBoundingClientRect() : null;
+        const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+        const cy = rect ? rect.top + 74 : window.innerHeight * 0.34;
+        SnowStage.burst(cx, cy, "celebrate");
+      }, 160);
     } else {
       Sound.fail();
     }
 
     setActivePanel("verdict");
   }
-
-  const SCENE_VERSION = "10";
 
   function withVersion(url) {
     if (!url) return url;
@@ -631,7 +1303,6 @@
     const base = scenes.mochi || "./scenes/mochi-tree/index.html";
     const params = new URLSearchParams();
     params.set("v", SCENE_VERSION);
-    params.set("direct", "1");
     params.set("embedded", "1");
     const mochiCfg = CFG.mochiScene || {};
     if (mochiCfg.whisperText) params.set("whisper", mochiCfg.whisperText);
@@ -666,6 +1337,23 @@
 
   let slowHintTimer = null;
   let retryOfferTimer = null;
+  function releaseSceneAudioCtx() {
+    const c = window.__sceneAudioCtx;
+    window.__sceneAudioCtx = null;
+    if (c && typeof c.close === "function" && c.state !== "closed") {
+      try { c.close().catch(() => {}); } catch (_) {}
+    }
+  }
+  function armSceneAudioCtx() {
+    releaseSceneAudioCtx();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+      const c = new AudioCtx();
+      if (c.state === "suspended") c.resume().catch(() => {});
+      window.__sceneAudioCtx = c;
+    } catch (_) {}
+  }
   function clearCurtainTimers() {
     if (slowHintTimer) {
       clearTimeout(slowHintTimer);
@@ -691,6 +1379,12 @@
     clearCurtainTimers();
 
     const passed = state.lastPassed;
+    VinylPlayer.suspendForScene();
+    if (passed) {
+      armSceneAudioCtx();
+    } else {
+      releaseSceneAudioCtx();
+    }
     const branchCfg = passed ? (CFG.verdict && CFG.verdict.pass) : (CFG.verdict && CFG.verdict.fail);
     el.curtainText.textContent =
       (branchCfg && branchCfg.loadingText) || (passed ? "正在推开圣诞小屋的门……" : "正在前往圣诞树下……");
@@ -759,23 +1453,37 @@
 
     setTimeout(() => {
       // Completely destroy iframe to release WebGL context & Web Audio cleanly
+      releaseSceneAudioCtx();
       el.sceneStage.classList.remove("mounted");
       el.sceneStage.innerHTML = "";
       document.body.classList.remove("scene-active");
 
       state.attempt += 1;
+      state.directRetry = false;
       state.currentIndex = 0;
       state.answers = new Array(totalQuestions).fill(null);
 
       SnowStage.start();
-      renderQuestion(false);
+      renderQuestion(0);
       setActivePanel("quiz");
+      VinylPlayer.resumeAfterScene();
 
       requestAnimationFrame(() => {
         el.sceneCurtain.classList.remove("visible");
         state.isTransitioning = false;
       });
     }, 320);
+  }
+
+  function retryDirectlyFromVerdict() {
+    if (state.isTransitioning) return;
+    Sound.click();
+    state.attempt += 1;
+    state.currentIndex = 0;
+    state.answers = new Array(totalQuestions).fill(null);
+    state.directRetry = false;
+    renderQuestion(0);
+    setActivePanel("quiz");
   }
 
   // ==========================================================================
@@ -786,10 +1494,10 @@
     if (document.activeElement && typeof document.activeElement.blur === "function") {
       document.activeElement.blur();
     }
-    Sound.click();
     if (state.currentIndex < totalQuestions - 1) {
+      Sound.click();
       state.currentIndex += 1;
-      renderQuestion(true);
+      renderQuestion(1);
     } else {
       window.scrollTo(0, 0);
       ViewportBridge.syncViewport();
@@ -801,14 +1509,22 @@
     if (state.stage !== "cover" || state.isTransitioning) return;
     state.isTransitioning = true;
     Sound.unseal();
+    VinylPlayer.startForQuiz();
+    const sealRect = el.waxSealBtn.getBoundingClientRect();
+    SnowStage.burst(sealRect.left + sealRect.width / 2, sealRect.top + sealRect.height / 2, "unseal");
     el.waxSealBtn.classList.add("cracking");
-    el.invitationCard.classList.add("unsealing");
+    if (el.coverSnowWrap) {
+      el.coverSnowWrap.classList.add("unsealing");
+    } else {
+      el.invitationCard.classList.add("unsealing");
+    }
 
     setTimeout(() => {
-      renderQuestion(false);
+      renderQuestion(0);
       setActivePanel("quiz");
       el.waxSealBtn.classList.remove("cracking");
       el.invitationCard.classList.remove("unsealing");
+      if (el.coverSnowWrap) el.coverSnowWrap.classList.remove("unsealing");
       state.isTransitioning = false;
       preloadScenesInBackground();
     }, 300);
@@ -818,7 +1534,7 @@
     if (state.currentIndex <= 0) return;
     Sound.click();
     state.currentIndex -= 1;
-    renderQuestion(true);
+    renderQuestion(-1);
   });
 
   el.nextBtn.addEventListener("click", goNextOrSubmit);
@@ -834,7 +1550,13 @@
       : `✦ ${ui.hintButtonLabel || "悄悄看提示"}`;
   });
 
-  el.verdictActionBtn.addEventListener("click", launchTargetScene);
+  el.verdictActionBtn.addEventListener("click", () => {
+    if (state.directRetry) {
+      retryDirectlyFromVerdict();
+    } else {
+      launchTargetScene();
+    }
+  });
 
   if (el.curtainRetryBtn) {
     el.curtainRetryBtn.addEventListener("click", () => {
@@ -873,12 +1595,11 @@
     });
   }
 
-  el.soundToggle.addEventListener("click", () => {
-    const muted = Sound.toggleMute();
-    el.soundToggle.classList.toggle("muted", muted);
-    el.soundToggle.setAttribute("aria-label", muted ? "开启音效" : "静音");
-    el.soundToggle.setAttribute("title", muted ? "开启音效" : "静音");
-  });
+  if (el.vinylPlayer) {
+    el.vinylPlayer.addEventListener("click", () => {
+      VinylPlayer.toggleByUser();
+    });
+  }
 
   // Listen for retry trigger & safe-area handshake from embedded scenes
   window.addEventListener("message", (event) => {
@@ -892,9 +1613,78 @@
     }
   });
 
+  // ==========================================================================
+  // Local / ?debug=1 Scene Switcher (Disabled for production release)
+  // ==========================================================================
+  function initDebugBar() {
+    return;
+    const host = window.location.hostname || "";
+    const isLocal = host === "127.0.0.1" || host === "localhost" || host === "" || window.location.protocol === "file:";
+    const hasDebugParam = /[?&]debug=1(?:&|$)/.test(window.location.search || "");
+    if (!isLocal && !hasDebugParam) return;
+
+    const bar = document.createElement("aside");
+    bar.id = "debugBar";
+    bar.className = "debug-bar";
+    bar.setAttribute("aria-label", "本地调试场景切换");
+    bar.innerHTML =
+      '<button type="button" class="debug-toggle-btn" id="debugCollapseBtn" title="收起/展开调试栏">🛠️</button>' +
+      '<div class="debug-items">' +
+        '<span class="debug-tag">调试</span>' +
+        '<button type="button" class="debug-btn" data-debug-target="scene1">① 一号场景·小屋</button>' +
+        '<button type="button" class="debug-btn" data-debug-target="scene2">② 二号场景·奶蛙树</button>' +
+        '<button type="button" class="debug-btn active" data-debug-target="cover">首页</button>' +
+      '</div>';
+    document.body.appendChild(bar);
+
+    const collapseBtn = bar.querySelector("#debugCollapseBtn");
+    const btns = Array.from(bar.querySelectorAll(".debug-btn"));
+    function setActive(key) {
+      btns.forEach((b) => b.classList.toggle("active", b.dataset.debugTarget === key));
+    }
+
+    function backToCover() {
+      clearCurtainTimers();
+      state.isTransitioning = false;
+      el.sceneCurtain.classList.remove("visible");
+      releaseSceneAudioCtx();
+      el.sceneStage.classList.remove("mounted");
+      el.sceneStage.innerHTML = "";
+      document.body.classList.remove("scene-active");
+      state.attempt = 1;
+      state.directRetry = false;
+      state.currentIndex = 0;
+      state.answers = new Array(totalQuestions).fill(null);
+      VinylPlayer.resetForCover();
+      SnowStage.start();
+      setActivePanel("cover");
+      setActive("cover");
+    }
+
+    collapseBtn.addEventListener("click", () => {
+      const collapsed = bar.classList.toggle("collapsed");
+      collapseBtn.title = collapsed ? "展开调试栏" : "收起调试栏";
+    });
+
+    bar.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-debug-target]");
+      if (!btn) return;
+      const target = btn.dataset.debugTarget;
+      if (target === "cover") {
+        backToCover();
+        return;
+      }
+      state.isTransitioning = false;
+      state.lastPassed = target === "scene1";
+      setActive(target);
+      launchTargetScene();
+    });
+  }
+
   // Boot
   initCover();
   setActivePanel("cover");
   SnowStage.start();
+  VinylPlayer.autoStartOnLoad();
   setTimeout(preloadScenesInBackground, 450);
 })();
