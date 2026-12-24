@@ -7,7 +7,7 @@
     return;
   }
 
-  const SCENE_VERSION = "17";
+  const SCENE_VERSION = "18";
 
   // ==========================================================================
   // Gentle Procedural Web Audio (UI Chimes + Tactile Vinyl Needle SFX)
@@ -1421,7 +1421,7 @@
         if (slot.frame === iframe && !slot.ready) {
           markPrewarmReady(key);
         }
-      }, 1800);
+      }, 4500);
     }, { once: true });
 
     iframe.src = buildTargetSceneUrl(isParlour, true);
@@ -1712,13 +1712,20 @@
     iframe.removeAttribute("tabindex");
     iframe.removeAttribute("aria-hidden");
     ViewportBridge.pushSafeInsetsToFrame(iframe);
+    let activatedDirect = false;
     try {
       if (iframe.contentWindow && typeof iframe.contentWindow.__activatePreloadedScene === "function") {
         iframe.contentWindow.__activatePreloadedScene();
-      } else if (iframe.contentWindow) {
-        iframe.contentWindow.postMessage({ type: "SCENE_ACTIVATE" }, "*");
+        activatedDirect = true;
       }
     } catch (_) {}
+    if (!activatedDirect) {
+      try {
+        if (iframe.contentWindow) {
+          iframe.contentWindow.postMessage({ type: "SCENE_ACTIVATE" }, "*");
+        }
+      } catch (_) {}
+    }
   }
 
   function launchTargetScene(forceFresh) {
@@ -1763,6 +1770,7 @@
         el.sceneStage.classList.add("mounted");
         state.stage = "scene";
         setTimeout(() => {
+          activatePrewarmedIframe(iframe);
           ViewportBridge.pushSafeInsetsToFrame(iframe);
           el.sceneCurtain.classList.remove("visible");
           state.isTransitioning = false;
@@ -2022,6 +2030,10 @@
       returnToQuizRetry();
     } else if (data.type === "SCENE_PRELOAD_READY" && (data.scene === "parlour" || data.scene === "mochi")) {
       markPrewarmReady(data.scene);
+      const activeSlot = prewarm[data.scene];
+      if (activeSlot && activeSlot.frame && !activeSlot.frame.classList.contains("prewarm-frame")) {
+        activatePrewarmedIframe(activeSlot.frame);
+      }
     } else if (data.type === "REQUEST_PARENT_SAFE_AREA") {
       if (el.sceneStage) {
         el.sceneStage.querySelectorAll("iframe").forEach(ViewportBridge.pushSafeInsetsToFrame);
