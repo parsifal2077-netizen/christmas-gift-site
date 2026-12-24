@@ -7,7 +7,7 @@
     return;
   }
 
-  const SCENE_VERSION = "15";
+  const SCENE_VERSION = "16";
 
   // ==========================================================================
   // Gentle Procedural Web Audio (UI Chimes + Tactile Vinyl Needle SFX)
@@ -1241,8 +1241,13 @@
   // ==========================================================================
   function showVerdict() {
     let score = 0;
+    const wrongNumbers = [];
     for (let i = 0; i < totalQuestions; i++) {
-      if (isQuestionCorrect(i)) score++;
+      if (isQuestionCorrect(i)) {
+        score++;
+      } else {
+        wrongNumbers.push(i + 1);
+      }
     }
     const passed = score >= passScore;
     const isRetryFail = !passed && state.attempt >= 2;
@@ -1259,13 +1264,16 @@
             buttonText: "再答一遍"
           })
         : (CFG.verdict && CFG.verdict.fail);
-    const vars = { score, total: totalQuestions, passScore };
+    const wrongList = wrongNumbers.length ? `第 ${wrongNumbers.join("、")} 题` : "";
+    const vars = { score, total: totalQuestions, passScore, wrongList };
 
     el.verdictCard.classList.toggle("verdict-pass", passed);
     el.verdictCard.classList.toggle("verdict-fail", !passed);
     el.verdictCrest.textContent = passed ? "✦" : "🎁";
     el.verdictBadge.textContent = (branchCfg && branchCfg.badge) || (passed ? "核验通过" : "核验未通过");
-    el.verdictScore.textContent = `答对 ${score} / ${totalQuestions} 题`;
+    el.verdictScore.textContent = !passed && wrongList
+      ? `答对 ${score} / ${totalQuestions} 题 · ${wrongList}答错了`
+      : `答对 ${score} / ${totalQuestions} 题`;
     el.verdictTitle.textContent = formatTemplate(branchCfg && branchCfg.title, vars);
     el.verdictMessage.textContent = formatTemplate(branchCfg && branchCfg.message, vars);
     el.verdictActionBtn.textContent =
