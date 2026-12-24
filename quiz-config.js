@@ -24,7 +24,7 @@
 
 window.CHRISTMAS_QUIZ_CONFIG = {
   // 浏览器标签页标题
-  pageTitle: "冬夜来信 · 平安夜的秘密",
+  pageTitle: "Merry Christmas ✦ 2026",
 
   // 过关门槛：答对几题可进入「松影平安夜 · 圣诞小屋」
   // 建议设为 questions.length（全对过关），或比总题数少 1（允许错 1 题）

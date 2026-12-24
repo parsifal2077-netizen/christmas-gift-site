@@ -7,7 +7,7 @@
     return;
   }
 
-  const SCENE_VERSION = "13";
+  const SCENE_VERSION = "14";
 
   // ==========================================================================
   // Gentle Procedural Web Audio (UI Chimes + Tactile Vinyl Needle SFX)
