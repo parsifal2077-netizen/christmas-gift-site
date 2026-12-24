@@ -34,14 +34,14 @@ window.CHRISTMAS_QUIZ_CONFIG = {
   cover: {
     eyebrow: "CHRISTMAS EVE · PRIVATE INVITATION",
     title: "冬夜来信",
-    subtitle: "壁炉已生好火，门扉只为通过默契考验的人敞开。\n先完成几道小问题，领取你的平安夜去处吧。",
+    subtitle: "壁炉已生好火，门扉只为通过小考验的人敞开。\n先完成几道小问题，领取你的平安夜去处吧。",
     sealHint: "轻点蜡封 · 启封来信",
     footerNote: "致 特别的你 · 2026 冬"
   },
 
   // 答题页文案
   quizUi: {
-    headerEyebrow: "平安夜默契考验",
+    headerEyebrow: "平安夜入场考验",
     hintButtonLabel: "悄悄看提示",
     hintHideLabel: "收起提示",
     prevButtonLabel: "上一题",
@@ -121,7 +121,7 @@ window.CHRISTMAS_QUIZ_CONFIG = {
   // 宣判页文案（可用 {score} 表示答对题数，{total} 表示总题数，{passScore} 表示过关线）
   verdict: {
     pass: {
-      badge: "默契核验通过",
+      badge: "入场核验通过",
       title: "圣诞小屋的门为你敞开了",
       message: "本次答对 {score} / {total} 题，顺利通过平安夜考验。\n炉火已添好柴，小猫在垫子上打盹，茶几上的红丝绒礼盒里还藏着一份小彩蛋——记好下面这串通关暗号，进屋去拆开吧。",
       passcodeLabel: "茶几圣诞兑换盒 · 通关暗号",
@@ -130,7 +130,7 @@ window.CHRISTMAS_QUIZ_CONFIG = {
       loadingText: "正在点亮壁炉与圣诞树……"
     },
     fail: {
-      badge: "默契核验未通过",
+      badge: "门锁核验未通过",
       title: "门锁没开……但别急着走",
       message: "本次答对 {score} / {total} 题（需答对 {passScore} 题才能进屋）。\n圣诞老人把你送去了另一棵圣诞树下——树底下好像摆着一圈礼盒，快去点开看看里面装了什么吧。",
       buttonText: "去树下拆礼盒",
@@ -138,7 +138,7 @@ window.CHRISTMAS_QUIZ_CONFIG = {
     },
     // 从奶蛙树回来重考后，如果仍未过关，直接留在本页重答的文案
     retryFail: {
-      badge: "默契核验未通过",
+      badge: "门锁核验未通过",
       title: "差一点点就能推开门啦",
       message: "本次答对 {score} / {total} 题（需答对 {passScore} 题才能进屋）。\n每道题下面都可以点「悄悄看提示」，再答一遍就能顺利进屋啦。",
       buttonText: "再答一遍"

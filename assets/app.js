@@ -7,7 +7,7 @@
     return;
   }
 
-  const SCENE_VERSION = "16";
+  const SCENE_VERSION = "17";
 
   // ==========================================================================
   // Gentle Procedural Web Audio (UI Chimes + Tactile Vinyl Needle SFX)
@@ -1045,7 +1045,7 @@
     el.waxSealHint.textContent = cover.sealHint || "轻点蜡封 · 启封来信";
     el.coverFooter.textContent = cover.footerNote || "";
     const ui = CFG.quizUi || {};
-    el.quizEyebrow.textContent = ui.headerEyebrow || "平安夜默契考验";
+    el.quizEyebrow.textContent = ui.headerEyebrow || "平安夜入场考验";
     el.prevBtn.textContent = ui.prevButtonLabel || "上一题";
   }
 
@@ -1258,7 +1258,7 @@
       ? (CFG.verdict && CFG.verdict.pass)
       : isRetryFail
         ? ((CFG.verdict && CFG.verdict.retryFail) || {
-            badge: "默契核验未通过",
+            badge: "门锁核验未通过",
             title: "差一点点就能推开门啦",
             message: "本次答对 {score} / {total} 题（需答对 {passScore} 题才能进屋）。\n每道题下面都可以点「悄悄看提示」，再答一遍就能顺利进屋啦。",
             buttonText: "再答一遍"
